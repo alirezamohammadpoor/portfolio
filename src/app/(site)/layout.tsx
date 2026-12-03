@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | Ali Reza Mohammad Poor",
   },
   description:
-    "Portfolio of Ali Reza Mohammad Poor, frontend developer at the intersection of product and design.",
+    "Portfolio of Ali Reza Mohammad Poor, frontend developer working across design and code.",
   openGraph: {
     ...OPEN_GRAPH_BASE,
     type: "website",

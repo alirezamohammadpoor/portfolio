@@ -31,7 +31,7 @@ export interface CarouselProps {
 }
 
 export const STATEMENT =
-  "Frontend developer at the intersection of product and design. Currently at TRY Stockholm.";
+  "Frontend developer working across design and code. Currently at TRY Stockholm.";
 
 export function href(project: Project) {
   return `/project/${project.slug?.current}`;

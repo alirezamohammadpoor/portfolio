@@ -42,7 +42,7 @@ function preloadFirstStill(projects: Awaited<ReturnType<typeof getProjects>>) {
 }
 
 const description =
-  "Portfolio of Ali Reza Mohammad Poor, frontend developer at the intersection of product and design.";
+  "Portfolio of Ali Reza Mohammad Poor, frontend developer working across design and code.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -67,7 +67,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only">Ali Reza Mohammad Poor — Frontend developer at the intersection of product and design</h1>
+      <h1 className="sr-only">Ali Reza Mohammad Poor — Frontend developer working across design and code</h1>
       <Home projects={projects} contact={about} />
     </>
   );

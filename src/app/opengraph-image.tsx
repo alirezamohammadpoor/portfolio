@@ -55,7 +55,7 @@ export default function OpengraphImage() {
               letterSpacing: "-0.01em",
             }}
           >
-            Frontend developer at the intersection of product and design
+            Frontend developer working across design and code
           </div>
         </div>
 
