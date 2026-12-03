@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import { EASE_OUT_CSS } from "@/lib/motion";
 import type { BarNext } from "@/lib/barProject";
-import { Thumb } from "@/components/project/GalleryProgress";
 
 const PRESS =
   "transition-[scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]";
@@ -77,8 +76,9 @@ function GoButton({ next }: { next: BarNext }) {
  * The project row in the Pebble (List, picked by Ali 11-17): a hairline
  * under Work · name · About, then what it is on the left (title over the
  * test) and what you can do on the right (chevron, replay). With the next
- * project's cover centred it names that project instead, its cover in
- * front and an arrow on the right (Ali picked C, 11-27).
+ * project's cover centred it names that project instead, with an arrow on
+ * the right (Ali picked C, 11-27); no picture of it, as the centred card
+ * already shows it (Ali, 12-03).
  */
 export default function ProjectRowLayout({
   title,
@@ -121,21 +121,6 @@ export default function ProjectRowLayout({
           {...(next ? { type: "button" as const, onClick: next.go } : toggle)}
           className={`flex min-w-0 flex-1 items-center text-left ${PRESS}`}
         >
-          {/* The next project's cover opens in front of its name. */}
-          <span
-            aria-hidden
-            className="relative h-7 shrink-0 overflow-hidden rounded-full bg-tertiary motion-safe:transition-[width,margin,opacity]"
-            style={{
-              width: next ? 44 : 0,
-              marginLeft: next ? -8 : 0,
-              marginRight: next ? 12 : 0,
-              opacity: next ? 1 : 0,
-              transitionDuration: "320ms",
-              transitionTimingFunction: EASE_OUT_CSS,
-            }}
-          >
-            {next && <Thumb src={next.cover} label="" />}
-          </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className={`truncate ${tone}`}>{next ? next.title : title}</span>
             <span

@@ -13,8 +13,6 @@ export type StageChrome = "pill" | "docked" | "title" | "overlay";
 /** The next project, while its cover is centred on the stage. */
 export type BarNext = {
   title: string;
-  /** Its cover's thumbnail. */
-  cover: { image?: string; video?: string };
   /** The hold before the page moves on by itself is running. */
   holding: boolean;
   holdMs: number;
