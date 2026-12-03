@@ -45,7 +45,7 @@ import ProjectDetailsOverlay, {
   ProjectDetailsText,
 } from "@/components/project/ProjectDetailsOverlay";
 import { setBarProject, useBarState } from "@/lib/barProject";
-import GalleryProgress, { thumbSrc } from "@/components/project/GalleryProgress";
+import GalleryProgress from "@/components/project/GalleryProgress";
 import ClipMeter from "@/components/project/ClipMeter";
 import TestReplay from "@/components/project/TestReplay";
 
@@ -745,8 +745,8 @@ export default function ProjectStage({
   }, [atPreview, scrolling, covered, hidden, onNavigateNext]);
 
   // The next project in the Pebble (Ali picked C, 11-27): with its cover
-  // centred the row names it, and its arrow fills over the hold.
-  const nextFirst = nextProject?.firstMedia as Parameters<typeof thumbSrc>[0] | null | undefined;
+  // centred the row names it, and its arrow fills over the hold. No picture
+  // there (Ali, 12-03): the centred card already shows it.
   const barEnded = Boolean(current && endedKey === current._key);
   useEffect(() => {
     if (!capsule || hidden) {
@@ -776,7 +776,6 @@ export default function ProjectStage({
         atPreview && hasPreview && onNavigateNext
           ? {
               title: nextProject?.title ?? "Next project",
-              cover: nextFirst ? thumbSrc(nextFirst) : {},
               holding: !scrolling && !covered && !hidden,
               holdMs: AUTO_NEXT_MS,
               go: onNavigateNext,
@@ -800,7 +799,6 @@ export default function ProjectStage({
     hasPreview,
     onNavigateNext,
     nextProject?.title,
-    nextFirst,
     scrolling,
     covered,
   ]);
