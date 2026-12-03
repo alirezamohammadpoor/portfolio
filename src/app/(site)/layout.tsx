@@ -12,29 +12,32 @@ import JsonLd from "@/components/seo/JsonLd";
 import "@/styles/globals.css";
 
 import { SITE_URL as siteUrl, OPEN_GRAPH_BASE, SITE_OG_IMAGE } from "@/lib/site";
+import { getSiteCopy } from "@/lib/siteCopy";
 
 // Only what every page shares. The home's canonical, URL and titles live on
 // its own page (src/app/(site)/page.tsx): set here they were inherited by
 // every page that does not override them, so the lab pages pointed their
 // canonical at the home. Twitter is the card type alone, so each page's
 // card fills from its own openGraph instead of the home's titles.
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Ali Reza Mohammad Poor | Developer",
-    template: "%s | Ali Reza Mohammad Poor",
-  },
-  description:
-    "Portfolio of Ali Reza Mohammad Poor, frontend developer working across design and code.",
-  openGraph: {
-    ...OPEN_GRAPH_BASE,
-    type: "website",
-    images: [SITE_OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteDescription } = await getSiteCopy();
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: "Ali Reza Mohammad Poor | Developer",
+      template: "%s | Ali Reza Mohammad Poor",
+    },
+    description: siteDescription,
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: "website",
+      images: [SITE_OG_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+    },
+  };
+}
 
 // The browser chrome above the page (iOS Safari's status bar area, Android's
 // address bar) takes the page's own background instead of a default grey.

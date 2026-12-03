@@ -4,6 +4,7 @@ import { draftMode } from "next/headers";
 import Home from "@/components/home/Home";
 import { getAbout, getProjects } from "@/sanity/lib/data";
 import { OPEN_GRAPH_BASE, SITE_OG_IMAGE } from "@/lib/site";
+import { getSiteCopy } from "@/lib/siteCopy";
 import { imageUrl } from "@/sanity/lib/image";
 import { sanityLoaderUrl } from "@/sanity/lib/sanityLoaderUrl";
 
@@ -41,34 +42,35 @@ function preloadFirstStill(projects: Awaited<ReturnType<typeof getProjects>>) {
   });
 }
 
-const description =
-  "Portfolio of Ali Reza Mohammad Poor, frontend developer working across design and code.";
-
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-  openGraph: {
-    ...OPEN_GRAPH_BASE,
-    type: "website",
-    url: "/",
-    title: "Ali Reza Mohammad Poor | Developer",
-    description,
-    images: [SITE_OG_IMAGE],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteDescription } = await getSiteCopy();
+  return {
+    alternates: { canonical: "/" },
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: "website",
+      url: "/",
+      title: "Ali Reza Mohammad Poor | Developer",
+      description: siteDescription,
+      images: [SITE_OG_IMAGE],
+    },
+  };
+}
 
 export default async function HomePage() {
   const { isEnabled: isDraft } = await draftMode();
-  const [projects, about] = await Promise.all([
+  const [projects, about, copy] = await Promise.all([
     getProjects(isDraft ? "drafts" : "published"),
     getAbout().catch(() => null),
+    getSiteCopy(),
   ]);
 
   preloadFirstStill(projects);
 
   return (
     <>
-      <h1 className="sr-only">Ali Reza Mohammad Poor — Frontend developer working across design and code</h1>
-      <Home projects={projects} contact={about} />
+      <h1 className="sr-only">Ali Reza Mohammad Poor — {copy.role}</h1>
+      <Home projects={projects} contact={about} intro={copy.intro} />
     </>
   );
 }

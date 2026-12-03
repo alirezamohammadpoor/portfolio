@@ -12,6 +12,7 @@ import {
   type Contact,
   type FrameMode,
   type VariantProps,
+  STATEMENT,
 } from "./shared";
 import IndexHome from "./IndexHome";
 import SplitHome from "./SplitHome";
@@ -32,7 +33,7 @@ const VARIANTS: Variant[] = [
   { name: "Index full", Component: (p) => <IndexHome {...p} bleed />, sizes: "100vw" },
   { name: "Index window", Component: (p) => <IndexHome {...p} bleed={false} />, sizes: "90vw" },
   { name: "Split", Component: SplitHome, sizes: "66vw" },
-  { name: "Carousel", Component: CarouselHome, sizes: "50vw", landing: "settle" },
+  { name: "Carousel", Component: (p) => <CarouselHome {...p} intro={STATEMENT} />, sizes: "50vw", landing: "settle" },
 ];
 
 interface Props {
