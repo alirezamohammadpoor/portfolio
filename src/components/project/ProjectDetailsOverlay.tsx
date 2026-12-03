@@ -162,7 +162,7 @@ function DetailsLinks({ project }: { project: Project }) {
           href={`/journal/${project.caseStudy.slug.current}`}
           className="w-fit hover:opacity-60"
         >
-          Read the case study →
+          Read the case study
         </Link>
       )}
       {project.siteUrl && (
