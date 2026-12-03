@@ -94,8 +94,9 @@ const phoneCardWidth = (boxAspect: number, gapsPx = 0, band = PHONE_BAND) =>
   `min(${ITEM_W}, calc(${band} * ${boxAspect.toFixed(4)} + ${gapsPx}px))`;
 // Laptop: one height for every card (Figma "Gallery · laptop alternatives",
 // 11-04: 640 at 1440×900), the width follows each card's ratio.
-// /lab/card-size can override the reserve, the cap and the column step via
-// --desk-reserve, --desk-max-h and --desk-span-step on <html>; unset they are
+// /lab/card-size can override the reserve, the cap, the column step and the
+// room under the strip via --desk-reserve, --desk-max-h, --desk-span-step and
+// --desk-strip-pb (GalleryProgress: --desk-film-pb) on <html>; unset they are
 // the values here.
 const DESK_H =
   "min(var(--desk-max-h, 760px), calc(100svh - var(--header-height) - var(--desk-reserve, 200px)))";
@@ -126,7 +127,8 @@ function measureDeskGrid(): DeskGrid {
     col: (vw - 2 * margin - 11 * gutter) / 12,
     gutter,
     h: Math.min(maxH, window.innerHeight - header - reserve),
-    step: parseFloat(cs.getPropertyValue("--desk-span-step")) || 2,
+    // 0 = no column snap, the card takes its natural width.
+    step: Number(cs.getPropertyValue("--desk-span-step").trim() || 2),
   };
 }
 // Vertical wheel → one card per gesture (see the wheel effect).
@@ -1007,6 +1009,7 @@ export default function ProjectStage({
   const span = (n: number) => (grid ? n * grid.col + (n - 1) * grid.gutter : 0);
   const snapWidth = (natural: number) => {
     if (!grid) return 0;
+    if (grid.step <= 0) return Math.min(natural, span(12));
     let n = 12;
     while (n > 2 && span(n) > natural) n -= grid.step;
     return span(n);
@@ -1185,7 +1188,7 @@ export default function ProjectStage({
       {/* Strip, vertically centred in the remaining space */}
       <div
         ref={stripWrapRef}
-        className={`relative flex flex-1 items-center pb-[76px] desktop:pb-[72px] ${hidden && arrivedInPlace ? "opacity-0" : ""}`}
+        className={`relative flex flex-1 items-center pb-[76px] desktop:pb-[var(--desk-strip-pb,72px)] ${hidden && arrivedInPlace ? "opacity-0" : ""}`}
         style={{ transition: reduceMotion ? "none" : `transform ${SETTLE_MS}ms ${EASE_OUT_CSS}` }}
       >
         <div

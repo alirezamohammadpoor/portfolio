@@ -27,6 +27,17 @@ const SIZES = [
     note: "Also 60 px less room kept: the card runs into the filmstrip, shown for size only.",
     vars: { "--desk-reserve": "140px", "--desk-span-step": "1" },
   },
+  {
+    id: "tighter-stack",
+    name: "B: Tighter stack",
+    note: "Caption and filmstrip kept, the gaps around the card closed up; the card takes its natural width.",
+    vars: {
+      "--desk-reserve": "220px",
+      "--desk-span-step": "0",
+      "--desk-strip-pb": "80px",
+      "--desk-film-pb": "28px",
+    },
+  },
 ] as const;
 
 const PROJECTS = [
@@ -38,7 +49,13 @@ const PROJECTS = [
   ["try-devops", "TRY Devops"],
 ] as const;
 
-const KEYS = ["--desk-reserve", "--desk-max-h", "--desk-span-step"];
+const KEYS = [
+  "--desk-reserve",
+  "--desk-max-h",
+  "--desk-span-step",
+  "--desk-strip-pb",
+  "--desk-film-pb",
+];
 
 function apply(id: string) {
   const root = document.documentElement.style;

@@ -80,7 +80,7 @@ function Filmstrip({ gallery, index, onEnd, atPreview, nextProject, title, isDes
   // 11-27, "Next project in the Pebble").
   const handOver = atPreview && hasNext;
   return (
-    <div data-stage-chrome="film" className="invisible absolute inset-x-0 bottom-0 z-30 flex justify-center px-margin pb-11 desktop:pb-12">
+    <div data-stage-chrome="film" className="invisible absolute inset-x-0 bottom-0 z-30 flex justify-center px-margin pb-11 desktop:pb-[var(--desk-film-pb,48px)]">
       <div className="relative">
         <div
           className="flex items-center gap-1.5 desktop:gap-2"
