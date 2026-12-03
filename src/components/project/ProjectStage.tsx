@@ -94,7 +94,11 @@ const phoneCardWidth = (boxAspect: number, gapsPx = 0, band = PHONE_BAND) =>
   `min(${ITEM_W}, calc(${band} * ${boxAspect.toFixed(4)} + ${gapsPx}px))`;
 // Laptop: one height for every card (Figma "Gallery · laptop alternatives",
 // 11-04: 640 at 1440×900), the width follows each card's ratio.
-const DESK_H = "min(760px, calc(100svh - var(--header-height) - 200px))";
+// /lab/card-size can override the reserve, the cap and the column step via
+// --desk-reserve, --desk-max-h and --desk-span-step on <html>; unset they are
+// the values here.
+const DESK_H =
+  "min(var(--desk-max-h, 760px), calc(100svh - var(--header-height) - var(--desk-reserve, 200px)))";
 const DESK_GAP = 48;
 // Card height cap on laptop (Ali 11-04: raised from 640 so big screens keep 8 columns).
 const DESK_MAX_H = 760;
@@ -108,18 +112,21 @@ const IN_ORDER_EARLY_S = 1;
 // Phone: how far a fresh swipe on the next project's card travels before it opens it.
 const SWIPE_NEXT_PX = 40;
 
-type DeskGrid = { col: number; gutter: number; h: number };
+type DeskGrid = { col: number; gutter: number; h: number; step: number };
 /** Laptop grid in px (globals.css: 12 columns, --grid-margin, --grid-gutter) and the card height budget. */
 function measureDeskGrid(): DeskGrid {
   const cs = getComputedStyle(document.documentElement);
   const margin = parseFloat(cs.getPropertyValue("--grid-margin")) || 24;
   const gutter = parseFloat(cs.getPropertyValue("--grid-gutter")) || 16;
   const header = parseFloat(cs.getPropertyValue("--header-height")) || 40;
+  const reserve = parseFloat(cs.getPropertyValue("--desk-reserve")) || 200;
+  const maxH = parseFloat(cs.getPropertyValue("--desk-max-h")) || DESK_MAX_H;
   const vw = document.documentElement.clientWidth;
   return {
     col: (vw - 2 * margin - 11 * gutter) / 12,
     gutter,
-    h: Math.min(DESK_MAX_H, window.innerHeight - header - 200),
+    h: Math.min(maxH, window.innerHeight - header - reserve),
+    step: parseFloat(cs.getPropertyValue("--desk-span-step")) || 2,
   };
 }
 // Vertical wheel → one card per gesture (see the wheel effect).
@@ -174,12 +181,11 @@ export default function ProjectStage({
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
   // Project → project: card 1 takes the live <video> the clone carries when
   // it is the same file (see adoptVideo.ts).
-  const { isTransitioning, inPlace, sourceVideoElement, sourceTime, sourceSrc } = usePageTransition();
+  const { isTransitioning, inPlace, sourceVideoElement, sourceTime, sourceSrc } =
+    usePageTransition();
   // Home → project: card 1 picks the cover's clip up where it was (same
   // file only), read once for the transition this page arrived with.
-  const [handoff] = useState(() =>
-    isTransitioning ? { sourceTime, sourceSrc, inPlace } : null,
-  );
+  const [handoff] = useState(() => (isTransitioning ? { sourceTime, sourceSrc, inPlace } : null));
   const [adopted] = useState(() => {
     const first = gallery[0];
     const ref = first?._type === "galleryVideo" ? galleryClip(first, isDesktop).ref : undefined;
@@ -248,7 +254,13 @@ export default function ProjectStage({
     const measure = () => {
       const g = measureDeskGrid();
       setGrid((prev) =>
-        prev && prev.col === g.col && prev.gutter === g.gutter && prev.h === g.h ? prev : g,
+        prev &&
+        prev.col === g.col &&
+        prev.gutter === g.gutter &&
+        prev.h === g.h &&
+        prev.step === g.step
+          ? prev
+          : g,
       );
     };
     measure();
@@ -996,7 +1008,7 @@ export default function ProjectStage({
   const snapWidth = (natural: number) => {
     if (!grid) return 0;
     let n = 12;
-    while (n > 2 && span(n) > natural) n -= 2;
+    while (n > 2 && span(n) > natural) n -= grid.step;
     return span(n);
   };
   const deskBox = (boxAspect: number, i: number) => {
