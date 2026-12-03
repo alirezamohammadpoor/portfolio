@@ -3,8 +3,13 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { imageUrl } from "@/sanity/lib/image";
 import type { ResolvedFrame } from "@/lib/mediaFrame";
 
-/** Rounded screen corners for phone recordings (no device frame). */
-export const PHONE_RADIUS = "rounded-[18px] desktop:rounded-[28px]";
+/**
+ * Rounded screen corners for phone recordings (no device frame). Same
+ * rounding as the phone baked into Stronger's cover film (40 px on a
+ * 715 x 1548 screen), as a share of the screen so it scales with the phone
+ * and stays clear of the page inside.
+ */
+export const PHONE_RADIUS = "rounded-[5.6%/2.6%]";
 
 /**
  * The background a media item sits on: its colour, with an optional image
