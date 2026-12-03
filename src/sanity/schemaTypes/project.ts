@@ -290,6 +290,13 @@ export const project = defineType({
       type: "url",
     }),
     defineField({
+      name: "repoUrl",
+      title: "Repository URL",
+      description: "Public GitHub repo. Shown as View the code on GitHub in the project details.",
+      type: "url",
+      validation: (rule) => rule.uri({ scheme: ["https"] }),
+    }),
+    defineField({
       name: "sitePassword",
       title: "Site Password",
       description:

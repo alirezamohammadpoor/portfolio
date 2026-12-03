@@ -9,6 +9,7 @@ const PROJECT_FIELDS = `
   fullDescription,
   techStack,
   siteUrl,
+  repoUrl,
   sitePassword,
   caseStudy->{ _id, slug },
   coverMedia,

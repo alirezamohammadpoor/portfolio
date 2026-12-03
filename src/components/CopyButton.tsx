@@ -8,6 +8,10 @@ interface CopyButtonProps {
   copiedLabel?: string;
   hoverLabel?: string;
   className?: string;
+  /** Where the laptop tooltip sits: above the label, or beside it on the
+   * right (for a label stacked under other links, where above would cover
+   * the row before it). */
+  tip?: "above" | "right";
 }
 
 const DEFAULT_CLASS = "link-underline text-sub uppercase text-primary cursor-pointer";
@@ -18,6 +22,7 @@ export default function CopyButton({
   copiedLabel = "Copied",
   hoverLabel = "Click to copy",
   className = DEFAULT_CLASS,
+  tip = "above",
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -52,12 +57,19 @@ export default function CopyButton({
   };
 
   const longerLabel = label.length > copiedLabel.length ? label : copiedLabel;
+  const shown = hovered || copied;
+  const tipPlace =
+    tip === "right"
+      ? `left-full top-1/2 ml-3 ${shown ? "opacity-100 -translate-y-1/2" : "opacity-0 -translate-y-1/2 -translate-x-1"}`
+      : `bottom-full left-1/2 -translate-x-1/2 mb-1 ${shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"}`;
 
   return (
-    <span className="relative inline-flex items-center">
-      {/* Desktop: floating tooltip above — hover shows "Click to copy", flips to "Copied" on click */}
+    // self-start: in a column of links the wrapper would otherwise stretch to
+    // the column's width, and the tooltip and the phone pill with it.
+    <span className="relative inline-flex items-center self-start">
+      {/* Desktop: floating tooltip (above or right) — hover shows "Click to copy", flips to "Copied" on click */}
       <span
-        className={`pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden desktop:flex items-center justify-center rounded-full px-4 pt-[7px] pb-[5px] whitespace-nowrap bg-pistachio text-primary transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.33,1,0.68,1)] ${hovered || copied ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"}`}
+        className={`pointer-events-none absolute ${tipPlace} hidden desktop:flex items-center justify-center rounded-full px-4 pt-[7px] pb-[5px] whitespace-nowrap bg-pistachio text-primary transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.33,1,0.68,1)]`}
       >
         <span className="text-sub uppercase invisible">
           {hoverLabel.length > copiedLabel.length ? hoverLabel : copiedLabel}

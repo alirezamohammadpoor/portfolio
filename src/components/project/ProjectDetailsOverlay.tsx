@@ -69,15 +69,19 @@ export default function ProjectDetailsOverlay({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-      <div
-        className="mx-auto flex min-h-full max-w-[44rem] flex-col px-margin pt-20 pb-28 desktop:pt-24"
-        style={{ transform: open || reduceMotion ? "none" : "translateY(8px)", opacity: open ? 1 : 0, transition: lift }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        <ProjectDetailsText project={project} />
-      </div>
+        <div
+          className="mx-auto flex min-h-full max-w-[44rem] flex-col px-margin pt-20 pb-28 desktop:pt-24"
+          style={{
+            transform: open || reduceMotion ? "none" : "translateY(8px)",
+            opacity: open ? 1 : 0,
+            transition: lift,
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <ProjectDetailsText project={project} />
+        </div>
       </div>
       <button
         ref={closeRef}
@@ -97,7 +101,13 @@ export default function ProjectDetailsOverlay({
  * stack and the links. Shared by the overlay and by the capsule bar, which
  * opens the details inside itself in the /lab/project directions.
  */
-export function ProjectDetailsText({ project, compact = false }: { project: Project; compact?: boolean }) {
+export function ProjectDetailsText({
+  project,
+  compact = false,
+}: {
+  project: Project;
+  compact?: boolean;
+}) {
   const description =
     Array.isArray(project.fullDescription) && project.fullDescription.length > 0
       ? (project.fullDescription as PortableTextBlock[])
@@ -105,14 +115,18 @@ export function ProjectDetailsText({ project, compact = false }: { project: Proj
   if (compact) {
     return (
       <div className="px-margin pb-6 desktop:pb-8">
-        {project.shortDescription && <p className="text-lead text-primary">{project.shortDescription}</p>}
+        {project.shortDescription && (
+          <p className="text-lead text-primary">{project.shortDescription}</p>
+        )}
         {description && (
           <div className="mt-3 text-sub text-primary desktop:text-body [&_p+p]:mt-3">
             <PortableText value={description} components={portableTextComponents} />
           </div>
         )}
         {project.techStack && project.techStack.length > 0 && (
-          <p className="mt-3 text-sub text-secondary">{project.techStack.join(", ")}</p>
+          <p className="mt-3 text-sub text-primary desktop:text-body">
+            {project.techStack.join(", ")}
+          </p>
         )}
         <DetailsLinks project={project} />
       </div>
@@ -121,7 +135,9 @@ export function ProjectDetailsText({ project, compact = false }: { project: Proj
   return (
     <>
       {project.shortDescription && (
-        <p className="text-h3 text-primary desktop:text-h2 desktop:text-center">{project.shortDescription}</p>
+        <p className="text-h3 text-primary desktop:text-h2 desktop:text-center">
+          {project.shortDescription}
+        </p>
       )}
       {description && (
         <div className="mt-6 text-sub text-primary desktop:mt-10 desktop:text-lead [&_p+p]:mt-4">
@@ -129,7 +145,9 @@ export function ProjectDetailsText({ project, compact = false }: { project: Proj
         </div>
       )}
       {project.techStack && project.techStack.length > 0 && (
-        <p className="mt-6 text-sub desktop:text-body text-secondary">{project.techStack.join(", ")}</p>
+        <p className="mt-6 text-sub text-primary desktop:text-lead">
+          {project.techStack.join(", ")}
+        </p>
       )}
       <DetailsLinks project={project} />
     </>
@@ -140,17 +158,40 @@ function DetailsLinks({ project }: { project: Project }) {
   return (
     <div className="mt-6 flex flex-col gap-1 text-sub desktop:text-body text-primary">
       {project.caseStudy?.slug?.current && (
-        <Link href={`/journal/${project.caseStudy.slug.current}`} className="w-fit hover:opacity-60">
+        <Link
+          href={`/journal/${project.caseStudy.slug.current}`}
+          className="w-fit hover:opacity-60"
+        >
           Read the case study →
         </Link>
       )}
       {project.siteUrl && (
-        <NextLink href={project.siteUrl} target="_blank" rel="noopener noreferrer" className="w-fit hover:opacity-60">
-          Visit the site ↗<span className="sr-only"> (opens in a new tab)</span>
+        <NextLink
+          href={project.siteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-fit hover:opacity-60"
+        >
+          Visit the site<span className="sr-only"> (opens in a new tab)</span>
+        </NextLink>
+      )}
+      {project.repoUrl && (
+        <NextLink
+          href={project.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-fit hover:opacity-60"
+        >
+          View the code on GitHub<span className="sr-only"> (opens in a new tab)</span>
         </NextLink>
       )}
       {project.sitePassword && (
-        <CopyButton value={project.sitePassword} label="Copy the site password" className="w-fit cursor-pointer text-left hover:opacity-60" />
+        <CopyButton
+          value={project.sitePassword}
+          label="Copy the site password"
+          tip="right"
+          className="w-fit cursor-pointer text-left hover:opacity-60"
+        />
       )}
     </div>
   );
