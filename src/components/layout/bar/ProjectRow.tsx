@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { EASE_OUT_CSS } from "@/lib/motion";
 import type { BarNext } from "@/lib/barProject";
 import { Thumb } from "@/components/project/GalleryProgress";
+import { NEXT_THUMBS, useNextThumb } from "@/lib/nextThumb";
 
 const PRESS =
   "transition-[scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]";
@@ -101,6 +102,7 @@ export default function ProjectRowLayout({
   next?: BarNext | null;
 }) {
   const label = next ? "Next project" : clipLabel;
+  const frame = NEXT_THUMBS[useNextThumb()];
   // The test line opens and folds like the Pebble's rows (320ms, same
   // ease) instead of snapping, and keeps its last name while it folds.
   const [shownLabel, setShownLabel] = useState(label);
@@ -121,20 +123,29 @@ export default function ProjectRowLayout({
           {...(next ? { type: "button" as const, onClick: next.go } : toggle)}
           className={`flex min-w-0 flex-1 items-center text-left ${PRESS}`}
         >
-          {/* The next project's cover opens in front of its name. */}
+          {/* The next project's cover opens in front of its name. The
+              image keeps its full size while the frame opens, so it is
+              uncovered rather than squeezed. */}
           <span
             aria-hidden
-            className="relative h-7 shrink-0 overflow-hidden rounded-full bg-tertiary motion-safe:transition-[width,margin,opacity]"
+            className="relative shrink-0 overflow-hidden bg-tertiary motion-safe:transition-[width,margin,opacity]"
             style={{
-              width: next ? 44 : 0,
-              marginLeft: next ? -8 : 0,
-              marginRight: next ? 12 : 0,
+              width: next ? frame.w : 0,
+              height: frame.h,
+              borderRadius: frame.radius,
+              marginLeft: next ? frame.lead : 0,
+              marginRight: next ? frame.gap : 0,
               opacity: next ? 1 : 0,
               transitionDuration: "320ms",
               transitionTimingFunction: EASE_OUT_CSS,
             }}
           >
-            {next && <Thumb src={next.cover} label="" />}
+            <span className="absolute inset-y-0 left-0" style={{ width: frame.w }}>
+              {next && <Thumb src={next.cover} label="" />}
+            </span>
+            {frame.ring && (
+              <span className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]" />
+            )}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className={`truncate ${tone}`}>{next ? next.title : title}</span>
