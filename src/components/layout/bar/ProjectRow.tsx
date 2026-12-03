@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { EASE_OUT_CSS } from "@/lib/motion";
 import type { BarNext } from "@/lib/barProject";
 import { Thumb } from "@/components/project/GalleryProgress";
-import { NEXT_THUMBS, useNextThumb } from "@/lib/nextThumb";
+import { NEXT_THUMBS, previewSrc, useNextThumb } from "@/lib/nextThumb";
 
 const PRESS =
   "transition-[scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]";
@@ -48,6 +48,15 @@ function Arrow() {
       />
     </svg>
   );
+}
+
+/** The preview's still at full width (Thumb's next/image asks for 64 px). */
+function PreviewMedia({ src }: { src: { image?: string; video?: string } }) {
+  const fill = "absolute inset-0 h-full w-full object-cover";
+  // eslint-disable-next-line @next/next/no-img-element -- lab: a plain still at 960 px
+  if (src.image) return <img src={src.image} alt="" className={fill} />;
+  if (src.video) return <video src={`${src.video}#t=0.1`} muted playsInline preload="metadata" className={fill} />;
+  return null;
 }
 
 /** The way to the next project, where the replay button sits. It fills
@@ -103,6 +112,9 @@ export default function ProjectRowLayout({
 }) {
   const label = next ? "Next project" : clipLabel;
   const frame = NEXT_THUMBS[useNextThumb()];
+  const preview = frame.preview;
+  const [shownCover, setShownCover] = useState(next?.cover ?? null);
+  if (next && next.cover !== shownCover) setShownCover(next.cover);
   // The test line opens and folds like the Pebble's rows (320ms, same
   // ease) instead of snapping, and keeps its last name while it folds.
   const [shownLabel, setShownLabel] = useState(label);
@@ -117,7 +129,36 @@ export default function ProjectRowLayout({
 
   return (
     <div className="mx-auto w-full desktop:max-w-[30rem]">
-      <div className="mx-4 h-px bg-black/[0.08]" />
+      <div
+        className="mx-4 h-px bg-black/[0.08] motion-safe:transition-opacity duration-200"
+        style={{ opacity: next && preview?.fit === "bleed" ? 0 : 1 }}
+      />
+      {preview && (
+        // The next project's cover as a preview, opening over its name like
+        // the Pebble's rows (320 ms, same ease). It keeps its last cover
+        // while it folds.
+        <div
+          aria-hidden
+          className="grid motion-safe:transition-[grid-template-rows,opacity]"
+          style={{
+            gridTemplateRows: next ? "1fr" : "0fr",
+            opacity: next ? 1 : 0,
+            transitionDuration: "320ms",
+            transitionTimingFunction: EASE_OUT_CSS,
+          }}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className={preview.fit === "inset" ? "px-4 pt-3" : "-mt-px"}>
+              <div
+                className="relative w-full overflow-hidden bg-tertiary"
+                style={{ aspectRatio: preview.aspect, borderRadius: frame.radius }}
+              >
+                {shownCover && <PreviewMedia src={previewSrc(shownCover)} />}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex items-center gap-3 py-2.5 pr-3 pl-5">
         <button
           {...(next ? { type: "button" as const, onClick: next.go } : toggle)}

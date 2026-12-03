@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 // alternatives to pick from. Module state, so it survives client
 // navigation into a project page and a reload resets it.
 
-export type NextThumb = "now" | "strip" | "tile" | "square" | "print";
+export type NextThumb = "now" | "strip" | "tile" | "square" | "print" | "preview" | "banner" | "bleed";
 
 export type NextThumbSpec = {
   name: string;
@@ -20,6 +20,10 @@ export type NextThumbSpec = {
   gap: number;
   /** A hairline inside the edge, so a pale cover still has an edge. */
   ring?: boolean;
+  /** A preview of the cover across the Pebble, over the title row, instead
+   * of a thumb in it: "inset" keeps the hairline's margins, "bleed" runs
+   * edge to edge. `aspect` is its width / height. */
+  preview?: { fit: "inset" | "bleed"; aspect: number };
 };
 
 export const NEXT_THUMBS: Record<NextThumb, NextThumbSpec> = {
@@ -69,7 +73,41 @@ export const NEXT_THUMBS: Record<NextThumb, NextThumbSpec> = {
     gap: 12,
     ring: true,
   },
+  preview: {
+    name: "Preview",
+    note: "The cover as a preview across the Pebble, 16:10 on the hairline's margins, 4 px corners; title, Next project and arrow under it.",
+    w: 0,
+    h: 0,
+    radius: 4,
+    lead: 0,
+    gap: 0,
+    preview: { fit: "inset", aspect: 16 / 10 },
+  },
+  banner: {
+    name: "Banner",
+    note: "A lower preview: the cover cropped to 2:1 on the hairline's margins, 4 px corners.",
+    w: 0,
+    h: 0,
+    radius: 4,
+    lead: 0,
+    gap: 0,
+    preview: { fit: "inset", aspect: 2 },
+  },
+  bleed: {
+    name: "Bleed",
+    note: "The preview edge to edge, 16:10, square corners; the Pebble's own edge frames it.",
+    w: 0,
+    h: 0,
+    radius: 0,
+    lead: 0,
+    gap: 0,
+    preview: { fit: "bleed", aspect: 16 / 10 },
+  },
 };
+
+/** A sharper still for a preview: the thumb's Sanity URL asks for 160 px. */
+export const previewSrc = (src: { image?: string; video?: string }) =>
+  src.image ? { ...src, image: src.image.replace(/([?&])w=\d+/, "$1w=960") } : src;
 
 let variant: NextThumb = "now";
 const listeners = new Set<() => void>();
