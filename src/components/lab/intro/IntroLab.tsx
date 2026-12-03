@@ -18,7 +18,7 @@ import "../home-layouts/proto-picker.css";
  */
 
 const STATEMENT =
-  "Frontend developer at the intersection of product and design. Currently at TRY Stockholm.";
+  "Frontend developer working across design and code. Currently at TRY Stockholm.";
 
 const W = "/lab/project-window";
 

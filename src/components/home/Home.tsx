@@ -23,9 +23,11 @@ const noop = () => () => {};
 export default function Home({
   projects,
   contact,
+  intro,
 }: {
   projects: PROJECTS_QUERY_RESULT;
   contact?: Contact | null;
+  intro: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mounted = useSyncExternalStore(
@@ -43,7 +45,7 @@ export default function Home({
     <ReleaseHiddenVideo>
       {desktop ? (
         <>
-          <CarouselHome projects={projects} contact={contact} rootRef={rootRef} />
+          <CarouselHome projects={projects} contact={contact} intro={intro} rootRef={rootRef} />
           <HomeReel
             projects={projects}
             pageRef={rootRef}
@@ -53,7 +55,7 @@ export default function Home({
         </>
       ) : (
         <>
-          <PhoneCarousel projects={projects} contact={contact} rootRef={rootRef} />
+          <PhoneCarousel projects={projects} contact={contact} intro={intro} rootRef={rootRef} />
           <HomeReel
             projects={projects}
             pageRef={rootRef}

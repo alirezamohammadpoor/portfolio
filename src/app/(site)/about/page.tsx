@@ -4,22 +4,24 @@ import { PortableText, type PortableTextBlock } from "next-sanity";
 import { getAbout } from "@/sanity/lib/data";
 import AboutContent from "@/components/about/AboutContent";
 import { OPEN_GRAPH_BASE, SITE_OG_IMAGE } from "@/lib/site";
+import { getSiteCopy } from "@/lib/siteCopy";
 
-export const metadata: Metadata = {
-  title: "About",
-  description:
-    "Ali Reza Mohammad Poor — Frontend Developer specializing in eCommerce.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    ...OPEN_GRAPH_BASE,
-    type: "profile",
-    url: "/about",
+export async function generateMetadata(): Promise<Metadata> {
+  const { aboutDescription: description } = await getSiteCopy();
+  return {
     title: "About",
-    description:
-      "Ali Reza Mohammad Poor — Frontend Developer specializing in eCommerce.",
-    images: [SITE_OG_IMAGE],
-  },
-};
+    description,
+    alternates: { canonical: "/about" },
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: "profile",
+      url: "/about",
+      title: "About",
+      description,
+      images: [SITE_OG_IMAGE],
+    },
+  };
+}
 
 export default async function AboutPage() {
   const { isEnabled: isDraft } = await draftMode();

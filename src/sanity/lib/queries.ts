@@ -96,6 +96,9 @@ const JOURNAL_FIELDS = `
 
 export const ABOUT_QUERY = defineQuery(`
   *[_type == "about"][0] {
+    intro,
+    role,
+    metaDescription,
     heading,
     bio,
     email,
@@ -184,7 +187,7 @@ export const BAR_QUERY = defineQuery(`{
 }`);
 
 export const JOURNAL_PAGE_QUERY = defineQuery(`
-  *[_type == "journalPage"][0] { description }
+  *[_type == "journalPage"][0] { description, metaDescription }
 `);
 
 export const JOURNAL_POSTS_QUERY = defineQuery(`

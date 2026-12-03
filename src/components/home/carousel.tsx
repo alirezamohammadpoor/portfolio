@@ -26,12 +26,11 @@ export type { Contact };
 export interface CarouselProps {
   projects: PROJECTS_QUERY_RESULT;
   contact?: Contact | null;
+  /** The statement over the row: the About document's home intro. */
+  intro: string;
   /** The row's root: the Saturn intro lands on its `[data-cover]` boxes. */
   rootRef: RefObject<HTMLDivElement | null>;
 }
-
-export const STATEMENT =
-  "Frontend developer at the intersection of product and design. Currently at TRY Stockholm.";
 
 export function href(project: Project) {
   return `/project/${project.slug?.current}`;

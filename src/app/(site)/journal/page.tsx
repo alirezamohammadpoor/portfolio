@@ -3,22 +3,24 @@ import { draftMode } from "next/headers";
 import { getJournalPage, getJournalPosts } from "@/sanity/lib/data";
 import JournalContent from "@/components/journal/JournalContent";
 import { OPEN_GRAPH_BASE, SITE_OG_IMAGE } from "@/lib/site";
+import { getJournalDescription } from "@/lib/siteCopy";
 
-export const metadata: Metadata = {
-  title: "Journal",
-  description:
-    "Insights and case studies from recent projects.",
-  alternates: { canonical: "/journal" },
-  openGraph: {
-    ...OPEN_GRAPH_BASE,
-    type: "website",
-    url: "/journal",
+export async function generateMetadata(): Promise<Metadata> {
+  const description = await getJournalDescription();
+  return {
     title: "Journal",
-    description:
-      "Insights and case studies from recent projects.",
-    images: [SITE_OG_IMAGE],
-  },
-};
+    description,
+    alternates: { canonical: "/journal" },
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: "website",
+      url: "/journal",
+      title: "Journal",
+      description,
+      images: [SITE_OG_IMAGE],
+    },
+  };
+}
 
 export default async function JournalPage() {
   const { isEnabled: isDraft } = await draftMode();

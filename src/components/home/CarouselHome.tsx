@@ -7,7 +7,6 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { ClosingLine } from "./ClosingLine";
 import {
   Cover,
-  STATEMENT,
   href,
   useEntrance,
   useOpenProject,
@@ -39,7 +38,7 @@ const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
  * The Saturn intro lands the first projects in their slots, then the row
  * starts to drift.
  */
-export default function CarouselHome({ projects, contact, rootRef }: CarouselProps) {
+export default function CarouselHome({ projects, contact, intro, rootRef }: CarouselProps) {
   useEntrance(rootRef);
   const open = useOpenProject();
   const count = projects.length;
@@ -235,7 +234,7 @@ export default function CarouselHome({ projects, contact, rootRef }: CarouselPro
     >
       <section className="grid min-h-0 flex-1 grid-cols-12 grid-rows-[auto_auto_1fr] gap-x-4 px-margin pb-8 pt-12">
         <h2 data-statement className="col-start-1 col-end-8 text-h1">
-          {STATEMENT}
+          {intro}
         </h2>
         {contact && (
           <div data-item className="col-start-1 col-end-8 row-start-2 mt-6">

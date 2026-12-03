@@ -1,11 +1,13 @@
 import { ImageResponse } from "next/og";
 import { palette } from "@/lib/palette";
+import { getSiteCopy } from "@/lib/siteCopy";
 
 export const alt = "Ali Reza Mohammad Poor — Developer";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const { role } = await getSiteCopy();
   return new ImageResponse(
     (
       <div
@@ -55,7 +57,7 @@ export default function OpengraphImage() {
               letterSpacing: "-0.01em",
             }}
           >
-            Frontend developer at the intersection of product and design
+            {role}
           </div>
         </div>
 
