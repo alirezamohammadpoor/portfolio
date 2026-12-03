@@ -1014,8 +1014,12 @@ export default function ProjectStage({
   const deskBox = (boxAspect: number, i: number) => {
     if (!grid)
       return { height: DESK_H, aspectRatio: boxAspect, marginLeft: i === 0 ? 0 : DESK_GAP };
-    const width = snapWidth(grid.h * boxAspect);
-    return { width, height: width / boxAspect, marginLeft: i === 0 ? 0 : DESK_GAP };
+    // Whole, even pixels: a fractional box or position makes the browser
+    // resample the clip (and its thin type) once more on top of the
+    // downscale, and an even width keeps a centred card on whole pixels.
+    const even = (n: number) => 2 * Math.floor(n / 2);
+    const width = even(snapWidth(grid.h * boxAspect));
+    return { width, height: even(width / boxAspect), marginLeft: i === 0 ? 0 : DESK_GAP };
   };
   // Phones on the page: the screens fill the snapped width, the height follows.
   const phonesDeskBox = (screens: number, i: number) => {
@@ -1294,7 +1298,7 @@ export default function ProjectStage({
             // clip before its start (Ali, 11-25). Those clips open on the
             // card's own ground, so the bare card is their first frame.
             const poster =
-              clip?.poster && !inOrder ? imageUrl(clip.poster, isDesktop ? 1600 : 900) : undefined;
+              clip?.poster && !inOrder ? imageUrl(clip.poster, isDesktop ? 2000 : 900) : undefined;
             // Card 1 is the landing media (the clone lands on it): a laptop-shaped
             // box, the clone landing on the media inside its background.
             const frame =
@@ -1308,7 +1312,7 @@ export default function ProjectStage({
               <>
                 {isImage && item.image?.asset && (
                   <Image
-                    src={imageUrl(item.image, isDesktop ? 1600 : 900)}
+                    src={imageUrl(item.image, isDesktop ? 2000 : 900)}
                     alt={`${project.title} — ${i + 1}`}
                     fill
                     className="object-cover"
