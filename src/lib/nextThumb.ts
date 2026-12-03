@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 // alternatives to pick from. Module state, so it survives client
 // navigation into a project page and a reload resets it.
 
-export type NextThumb = "now" | "strip" | "tile" | "square" | "print" | "preview" | "banner" | "bleed";
+export type NextThumb = "now" | "strip" | "tile" | "square" | "print" | "none" | "preview" | "banner" | "bleed";
 
 export type NextThumbSpec = {
   name: string;
@@ -72,6 +72,15 @@ export const NEXT_THUMBS: Record<NextThumb, NextThumbSpec> = {
     lead: -4,
     gap: 12,
     ring: true,
+  },
+  none: {
+    name: "No image",
+    note: "No cover in the Pebble: the card under it already shows the next project. Title, Next project and the arrow only.",
+    w: 0,
+    h: 0,
+    radius: 0,
+    lead: 0,
+    gap: 0,
   },
   preview: {
     name: "Preview",
