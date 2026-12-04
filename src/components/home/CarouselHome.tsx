@@ -232,7 +232,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       ref={rootRef}
       className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden"
     >
-      <section className="grid min-h-0 flex-1 grid-cols-12 grid-rows-[auto_auto_1fr] gap-x-4 px-margin pb-8 pt-12">
+      <section className="grid flex-[1_0_auto] grid-cols-12 grid-rows-[auto_auto_1fr] gap-x-4 px-margin pb-8 pt-12">
         <h2 data-statement className="col-start-1 col-end-8 text-h1">
           {intro}
         </h2>
@@ -256,7 +256,9 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
         </div>
       </section>
 
-      <div data-item className="h-[60svh] shrink-0 overflow-hidden">
+      {/* The row gives way on a short laptop screen (1366 x 768, 1280 x 720)
+          rather than sliding over the closing line. */}
+      <div data-item className="h-[60svh] min-h-0 shrink overflow-hidden">
         <div
           ref={trackRef}
           data-reveal
