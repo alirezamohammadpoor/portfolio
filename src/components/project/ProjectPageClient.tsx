@@ -16,6 +16,7 @@ import { dur, ease, maskOutText, prefersReducedMotion, stagger } from "@/lib/mot
 import { cloneSourceFromElement } from "@/lib/cloneSource";
 import { CHAPTER_PAGE, LANDING_SIZES, landingKind, landingTop, showsChapters } from "@/lib/landing";
 import { usePrefetchProject } from "@/hooks/usePrefetchProject";
+import ReleaseHiddenVideo from "@/components/ReleaseHiddenVideo";
 import ProjectStage from "@/components/project/ProjectStage";
 import { warmPreviewVideo } from "@/components/project/NextProjectPreview";
 import { DESKTOP_QUERY, useIsDesktop } from "@/hooks/useIsDesktop";
@@ -238,7 +239,7 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
 
   if (hasChapters) {
     return (
-      <>
+      <ReleaseHiddenVideo>
         <ProjectChapters
           project={project}
           hidden={skip}
@@ -263,7 +264,7 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
             nextProjectTitle={nextProject?.title}
           />
         )}
-      </>
+      </ReleaseHiddenVideo>
     );
   }
 
@@ -271,15 +272,17 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
   return (
     // The stage holds the media too, so it stays hidden until the clone
     // has landed (no double image).
-    <ProjectStage
-      project={project}
-      hidden={skip}
-      firstCardRef={firstImageRef}
-      onFirstReady={onFirstReady}
-      previewRef={previewRef}
-      onNavigateNext={nextSlug ? navigateNext : undefined}
-      onNavigateTo={navigateTo}
-      isDesktop={isDesktop}
-    />
+    <ReleaseHiddenVideo>
+      <ProjectStage
+        project={project}
+        hidden={skip}
+        firstCardRef={firstImageRef}
+        onFirstReady={onFirstReady}
+        previewRef={previewRef}
+        onNavigateNext={nextSlug ? navigateNext : undefined}
+        onNavigateTo={navigateTo}
+        isDesktop={isDesktop}
+      />
+    </ReleaseHiddenVideo>
   );
 }

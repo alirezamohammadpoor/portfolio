@@ -3,6 +3,7 @@
 import { useRef, useSyncExternalStore } from "react";
 import type { PROJECTS_QUERY_RESULT } from "@/sanity/types";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import ReleaseHiddenVideo from "@/components/ReleaseHiddenVideo";
 import HomeReel from "./HomeReel";
 import CarouselHome from "./CarouselHome";
 import PhoneCarousel from "./PhoneCarousel";
@@ -22,9 +23,11 @@ const noop = () => () => {};
 export default function Home({
   projects,
   contact,
+  intro,
 }: {
   projects: PROJECTS_QUERY_RESULT;
   contact?: Contact | null;
+  intro: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mounted = useSyncExternalStore(
@@ -37,25 +40,30 @@ export default function Home({
 
   // The row first: its ref is set before the intro's layout effect looks for
   // the covers (the intro renders into a portal anyway).
-  return desktop ? (
-    <>
-      <CarouselHome projects={projects} contact={contact} rootRef={rootRef} />
-      <HomeReel
-        projects={projects}
-        pageRef={rootRef}
-        coverSizes={projects.map(() => "96vh")}
-        build={saturnIntro}
-      />
-    </>
-  ) : (
-    <>
-      <PhoneCarousel projects={projects} contact={contact} rootRef={rootRef} />
-      <HomeReel
-        projects={projects}
-        pageRef={rootRef}
-        coverSizes={projects.map(() => "90vw")}
-        build={saturnIntro}
-      />
-    </>
+  // Hidden behind a project page its clips are unloaded (ReleaseHiddenVideo).
+  return (
+    <ReleaseHiddenVideo>
+      {desktop ? (
+        <>
+          <CarouselHome projects={projects} contact={contact} intro={intro} rootRef={rootRef} />
+          <HomeReel
+            projects={projects}
+            pageRef={rootRef}
+            coverSizes={projects.map(() => "96vh")}
+            build={saturnIntro}
+          />
+        </>
+      ) : (
+        <>
+          <PhoneCarousel projects={projects} contact={contact} intro={intro} rootRef={rootRef} />
+          <HomeReel
+            projects={projects}
+            pageRef={rootRef}
+            coverSizes={projects.map(() => "90vw")}
+            build={saturnIntro}
+          />
+        </>
+      )}
+    </ReleaseHiddenVideo>
   );
 }

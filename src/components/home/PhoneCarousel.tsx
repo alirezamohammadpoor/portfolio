@@ -7,7 +7,6 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { ClosingLine } from "./ClosingLine";
 import {
   Cover,
-  STATEMENT,
   href,
   useEntrance,
   useOpenProject,
@@ -38,7 +37,7 @@ const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
  * title and line sit above the row and swap as the next one takes its
  * place.
  */
-export default function PhoneCarousel({ projects, contact, rootRef }: CarouselProps) {
+export default function PhoneCarousel({ projects, contact, intro, rootRef }: CarouselProps) {
   useEntrance(rootRef);
   const open = useOpenProject();
   const count = projects.length;
@@ -192,7 +191,7 @@ export default function PhoneCarousel({ projects, contact, rootRef }: CarouselPr
     >
       <section className="px-margin pt-8">
         <h2 data-statement className="text-h3">
-          {STATEMENT}
+          {intro}
         </h2>
         {contact && (
           <div data-item className="mt-4">

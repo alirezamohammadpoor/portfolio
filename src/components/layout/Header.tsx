@@ -11,7 +11,7 @@ import type { BarData } from "@/sanity/lib/bar";
 import dynamic from "next/dynamic";
 import { PANEL_H, panelSize } from "./bar/panelSize";
 import ProjectRowLayout from "./bar/ProjectRow";
-import { useBarState, type WorkOpen } from "@/lib/barProject";
+import { useBarState, type BarProject, type WorkOpen } from "@/lib/barProject";
 import { usePageTransition } from "@/context/TransitionContext";
 
 // The panels load on their own, off the first page load: fetched when the
@@ -78,7 +78,23 @@ export default function Header({ bar }: { bar: BarData }) {
       ? { ...started, leaving: true }
       : null;
   const holding = flight?.mode === "hold";
-  const docked = barProject !== null && chrome !== "pill";
+  // Between two project pages the row stays (Ali, 12-03): the page going
+  // away clears it a moment before the next one sets it, which folded the
+  // Pebble shut and opened it again. Until then it holds the name the row
+  // was about to show, without the controls of a page that has gone.
+  const [held, setHeld] = useState<BarProject | null>(null);
+  const onProject = pathname.startsWith("/project/");
+  const nextHeld = barProject
+    ? barProject.next
+      ? { ...barProject, title: barProject.next.title, label: null, replay: null, next: null, detailsOpen: false }
+      : { ...barProject, replay: null, detailsOpen: false }
+    : onProject
+      ? held
+      : null;
+  if (barProject && (held?.title !== nextHeld?.title)) setHeld(nextHeld);
+  if (!barProject && !onProject && held) setHeld(null);
+  const row = barProject ?? (onProject ? held : null);
+  const docked = row !== null && chrome !== "pill";
   const detailsInBar = docked && (chrome === "docked" || chrome === "title");
   const open: Shown | null = holding
     ? "work"
@@ -266,16 +282,16 @@ export default function Header({ bar }: { bar: BarData }) {
             }}
           >
             <div className="min-h-0 overflow-hidden">
-              {barProject && docked && (
+              {row && docked && (
                 <ProjectRowLayout
-                  title={barProject.title}
-                  label={chrome !== "title" ? barProject.label : null}
-                  replay={chrome !== "title" ? barProject.replay : null}
-                  detailsOpen={barProject.detailsOpen}
+                  title={row.title}
+                  label={chrome !== "title" ? row.label : null}
+                  replay={chrome !== "title" ? row.replay : null}
+                  detailsOpen={row.detailsOpen}
                   dim={Boolean(userOpen)}
                   controls={chrome === "overlay" ? "project-details" : "bar-panel"}
                   onToggle={toggleDetails}
-                  next={barProject.next}
+                  next={row.next}
                 />
               )}
             </div>

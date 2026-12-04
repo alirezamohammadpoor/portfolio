@@ -26,12 +26,11 @@ export type { Contact };
 export interface CarouselProps {
   projects: PROJECTS_QUERY_RESULT;
   contact?: Contact | null;
+  /** The statement over the row: the About document's home intro. */
+  intro: string;
   /** The row's root: the Saturn intro lands on its `[data-cover]` boxes. */
   rootRef: RefObject<HTMLDivElement | null>;
 }
-
-export const STATEMENT =
-  "Frontend developer at the intersection of product and design. Currently at TRY Stockholm.";
 
 export function href(project: Project) {
   return `/project/${project.slug?.current}`;
@@ -192,22 +191,24 @@ export function Cover({
   // (Ali, 11-27: "still grey on mobile").
   const [stillIn, setStillIn] = useState(false);
   // Only clips on screen or a screen away download (a phone visitor no
-  // longer pulls every cover in full); once near, a cover stays wanted.
+  // longer pulls every cover in full) and keep a <video>. Further out the
+  // element goes and the still shows: the row drifts on a loop, and kept
+  // covers piled up decoded clips until the phone stalled (11-29). The
+  // download stays (a blob), so coming back near is instant.
   const boxRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const box = boxRef.current;
-    if (!box || !url || near) return;
+    if (!box || !url) return;
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setNear(true);
-      },
+      ([entry]) => setNear(entry.isIntersecting),
       { rootMargin: "0px 100% 0px 100%" },
     );
     io.observe(box);
     return () => io.disconnect();
-  }, [url, near]);
-  const src = useSharedVideo(url, priority, hasStill, stillIn && near);
+  }, [url]);
+  const shared = useSharedVideo(url, priority, hasStill, stillIn && near);
+  const src = near ? shared : undefined;
   const [framed, setFramed] = useState<string | null>(null);
   const shown = Boolean(src) && framed === src;
 
@@ -232,6 +233,9 @@ export function Cover({
       io?.disconnect();
       if (url) saveVideoPosition(video, url);
       video.pause();
+      // The element goes (far off screen) or is unloaded (page hidden): the
+      // still shows again until the next first frame.
+      setFramed(null);
     };
   }, [controlled, src, url]);
 
