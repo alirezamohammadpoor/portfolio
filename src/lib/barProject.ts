@@ -32,6 +32,8 @@ export type BarProject = {
   details: ReactNode;
   /** Set while the next project's cover is centred: the row names it. */
   next: BarNext | null;
+  /** Back to the first card: the project was opened again from Work. */
+  toStart: () => void;
 };
 
 /**
