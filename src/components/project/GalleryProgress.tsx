@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { PREV_PROJECT } from "@/lib/prevProject";
 import Image from "next/image";
 import type { PROJECT_BY_SLUG_QUERY_RESULT } from "@/sanity/types";
 import { imageUrl, fileUrl } from "@/sanity/lib/image";
@@ -40,22 +41,6 @@ type Props = {
  */
 export default function GalleryProgress(props: Props) {
   return <Filmstrip {...props} />;
-}
-
-/**
- * Prototype switch (12-07): ?ends=gap (A, default) or ?ends=line (C) on any
- * page, kept for the tab in sessionStorage so it survives client navigation.
- */
-type Ends = "gap" | "line";
-function readEnds(): Ends {
-  if (typeof window === "undefined") return "gap";
-  const q = new URLSearchParams(window.location.search).get("ends");
-  if (q === "gap" || q === "line") sessionStorage.setItem("pf-ends", q);
-  return sessionStorage.getItem("pf-ends") === "line" ? "line" : "gap";
-}
-const subscribeEnds = () => () => {};
-function useEnds(): Ends {
-  return useSyncExternalStore(subscribeEnds, readEnds, () => "gap");
 }
 
 export function thumbSrc(item: GalleryItem): { image?: string; video?: string } {
@@ -117,18 +102,21 @@ function Filmstrip({
   const prev = prevProject?.firstMedia as GalleryItem | null | undefined;
   const prevSrc = prev ? thumbSrc(prev) : {};
   const hasPrev = Boolean(prevProject?.slug?.current && onNavigatePrev);
-  const ends = useEnds();
-  // What sets the other projects apart from this one's clips: a gap (A) or
-  // a hairline (C), Figma "Previous project in the filmstrip · 12-07".
+  // PREV_PROJECT (Ali, 12-07, Figma "Previous project in the filmstrip" C
+  // and "Phone filmstrip · scrolling" E): a hairline as tall as the thumbs
+  // sets the other projects apart from this one's clips, and on a phone the
+  // thumbs keep their 40 px and the row slides with the slide instead of
+  // shrinking to fit. Off: today's gap and fitted thumbs.
+  const lines = PREV_PROJECT;
   const endGap = (side: "l" | "r") =>
-    ends === "line" ? (
+    lines ? (
       <span
         aria-hidden
-        className="h-[18px] w-px shrink-0 bg-black/[0.18] desktop:h-6"
+        className="h-[25px] w-px shrink-0 bg-black/[0.18] desktop:h-[35px]"
         style={{ margin: side === "l" ? "0 2px 0 4px" : "0 4px 0 2px" }}
       />
     ) : null;
-  const endMargin = ends === "line" ? "" : "desktop:ml-3 ml-2";
+  const endMargin = lines ? "" : "desktop:ml-3 ml-2";
   const ease = `200ms ${EASE_OUT_CSS}`;
   // Thumb size: 56×35 on laptop. On a phone 40×25 at most, smaller when the
   // row would run past the page margins (every thumb plus the next cover,
@@ -137,28 +125,77 @@ function Filmstrip({
   const shown = (gallery.length > 1 ? gallery.length : 0) + (hasNext ? 1 : 0) + (hasPrev ? 1 : 0);
   // Room each end takes beside the 6 px gap: 8 px of gap, or the hairline
   // with its 6 px of margin and the next 6 px gap (about 13 px).
-  const endRoom = ends === "line" ? 13 : 8;
+  const endRoom = 8;
   const thumbW = isDesktop
     ? "56px"
-    : `min(40px, calc((100vw - 2 * var(--grid-margin) - ${(hasNext ? endRoom : 0) + (hasPrev ? endRoom : 0)}px - ${onOpenIndex ? 44 : 0}px - ${Math.max(0, shown - 1) * 6}px) / ${Math.max(1, shown)}))`;
+    : lines
+      ? "40px"
+      : `min(40px, calc((100vw - 2 * var(--grid-margin) - ${(hasNext ? endRoom : 0) + (hasPrev ? endRoom : 0)}px - ${onOpenIndex ? 44 : 0}px - ${Math.max(0, shown - 1) * 6}px) / ${Math.max(1, shown)}))`;
   const thumbBox = { width: thumbW, aspectRatio: "56 / 35" };
   // With the next project's cover centred the strip steps aside: the
   // Pebble names that project and carries the way there (Ali picked C,
   // 11-27, "Next project in the Pebble").
   const handOver = atPreview && hasNext;
+
+  // The row slides to keep the current thumb centred, held at its ends, when
+  // it is wider than the room between the margins. The left edge is a plain
+  // cut; the right one fades while more of the row is off screen (Ali, 12-07).
+  const viewRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [slide, setSlide] = useState({ x: 0, more: false });
+  useLayoutEffect(() => {
+    if (!lines) return;
+    const view = viewRef.current;
+    const row = rowRef.current;
+    if (!view || !row) return;
+    const place = () => {
+      const cw = view.clientWidth;
+      const rw = row.scrollWidth;
+      if (rw <= cw + 1) {
+        setSlide((p) => (p.x === 0 && !p.more ? p : { x: 0, more: false }));
+        return;
+      }
+      const cur = row.querySelector<HTMLElement>('[aria-current="true"]');
+      const c = cur ? cur.offsetLeft + cur.offsetWidth / 2 : 0;
+      const x = Math.round(Math.max(0, Math.min(c - cw / 2, rw - cw)));
+      const more = x < rw - cw - 1;
+      setSlide((p) => (p.x === x && p.more === more ? p : { x, more }));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(view);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [lines, index, gallery.length, hasPrev, hasNext]);
   return (
     <div
       data-stage-chrome="film"
       className="invisible absolute inset-x-0 bottom-0 z-30 flex justify-center px-margin pb-11 desktop:pb-7"
     >
-      <div className="relative">
+      <div
+        ref={viewRef}
+        // The outline of the current thumb sits 3 px outside it: the view
+        // keeps that room inside its clip. `clip`, not `hidden`: a hidden
+        // box still scrolls, and focusing a thumb scrolled it on top of the
+        // row's own slide.
+        className={lines ? "relative -my-1 max-w-full overflow-clip py-1" : "relative"}
+        style={
+          lines && slide.more
+            ? { maskImage: "linear-gradient(90deg, #000 calc(100% - 24px), transparent)" }
+            : undefined
+        }
+      >
         <div
-          className="flex items-center gap-1.5 desktop:gap-2"
+          ref={rowRef}
+          className={`flex items-center gap-1.5 desktop:gap-2 ${lines ? "w-max px-1" : ""}`}
           aria-hidden={handOver || undefined}
           inert={handOver || undefined}
           style={{
             opacity: handOver ? 0 : 1,
-            transition: reduceMotion ? "none" : `opacity ${ease}`,
+            transform: slide.x ? `translateX(${-slide.x}px)` : undefined,
+            transition: reduceMotion
+              ? "none"
+              : `opacity ${ease}, transform 400ms ${EASE_OUT_CSS}`,
           }}
         >
           {onOpenIndex && (
@@ -179,7 +216,7 @@ function Filmstrip({
                 type="button"
                 onClick={onNavigatePrev}
                 aria-label={`Previous project: ${prevProject?.title}`}
-                className={`relative shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] ${ends === "line" ? "" : "mr-2 desktop:mr-3"}`}
+                className={`relative shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] ${lines ? "" : "mr-2 desktop:mr-3"}`}
                 style={{
                   ...thumbBox,
                   opacity: 0.6,
