@@ -42,6 +42,7 @@ export default function TransitionOverlay() {
     targetRect,
     targetReady,
     inPlace,
+    returnTo,
     revealContent,
     revealPage,
     clearTransition,
@@ -74,8 +75,10 @@ export default function TransitionOverlay() {
       startRef.current = { id, pathname };
       return;
     }
-    if (pathname !== startRef.current.pathname && !pathname.startsWith("/project/")) clearTransition();
-  }, [isTransitioning, id, pathname, clearTransition]);
+    // The way back lands on the home; anything else supersedes it.
+    const landing = returnTo ? pathname === "/" : pathname.startsWith("/project/");
+    if (pathname !== startRef.current.pathname && !landing) clearTransition();
+  }, [isTransitioning, id, pathname, returnTo, clearTransition]);
   const windowRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLElement>(null);
   const adoptRef = useRef<HTMLDivElement>(null);
@@ -257,14 +260,26 @@ export default function TransitionOverlay() {
       // frames to draw it (a <video> coming out of an opacity-0 subtree paints
       // black for a frame otherwise) before the cover goes.
       revealPage();
+      // The way back: the clone carries the clip that was being watched,
+      // the card under it plays the project's cover, so the two cross
+      // rather than cut (the same file when the clip was slide one).
+      const win = windowRef.current;
+      let tween: gsap.core.Tween | null = null;
       let raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(clearTransition);
+        raf = requestAnimationFrame(() => {
+          if (returnTo && win && !prefersReducedMotion()) {
+            tween = gsap.to(win, { autoAlpha: 0, duration: dur.fast, ease: "none", onComplete: clearTransition });
+          } else clearTransition();
+        });
       });
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        cancelAnimationFrame(raf);
+        tween?.kill();
+      };
     }
     const grace = window.setTimeout(clearTransition, 1000);
     return () => window.clearTimeout(grace);
-  }, [isTransitioning, landed, targetReady, revealPage, clearTransition]);
+  }, [isTransitioning, landed, targetReady, returnTo, revealPage, clearTransition]);
 
   useEffect(() => {
     if (!isTransitioning) setCloneClock(null);

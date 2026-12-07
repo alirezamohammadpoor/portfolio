@@ -55,6 +55,12 @@ interface TransitionState {
   sourceSrc: string | null;
   sourceRect: Rect | null;
   targetRect: Rect | null;
+  /**
+   * The way back: the slug of the project whose media is flying from its
+   * page back into its card on the home carousel (the name link). The home
+   * aims the clone, not a project page.
+   */
+  returnTo: string | null;
 }
 
 export interface StartTransitionArgs {
@@ -63,6 +69,7 @@ export interface StartTransitionArgs {
   sourceVideoElement?: HTMLVideoElement;
   sourceRect: Rect;
   inPlace?: boolean;
+  returnTo?: string;
 }
 
 interface TransitionContextValue extends TransitionState {
@@ -88,6 +95,7 @@ const initial: TransitionState = {
   sourceSrc: null,
   sourceRect: null,
   targetRect: null,
+  returnTo: null,
 };
 
 const TransitionContext = createContext<TransitionContextValue>({
@@ -121,6 +129,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       sourceSrc: args.sourceVideoElement ? args.sourceVideoElement.currentSrc || args.sourceVideoElement.src : null,
       sourceRect: args.sourceRect,
       targetRect: null,
+      returnTo: args.returnTo ?? null,
     }));
   }, []);
 
