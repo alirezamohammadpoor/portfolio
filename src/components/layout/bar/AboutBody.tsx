@@ -39,7 +39,7 @@ export default function AboutBody({
               rel="noopener noreferrer"
               className={LINK}
             >
-              LinkedIn ↗<span className="sr-only"> (opens in a new tab)</span>
+              LinkedIn<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
           {about.githubUrl && (
@@ -49,7 +49,7 @@ export default function AboutBody({
               rel="noopener noreferrer"
               className={LINK}
             >
-              GitHub ↗<span className="sr-only"> (opens in a new tab)</span>
+              GitHub<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
           {about.email && (
