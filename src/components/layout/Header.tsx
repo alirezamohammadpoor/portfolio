@@ -98,6 +98,10 @@ export default function Header({ bar }: { bar: BarData }) {
   const row = barProject ?? (onProject ? held : null);
   const docked = row !== null && chrome !== "pill";
   const detailsInBar = docked && (chrome === "docked" || chrome === "title");
+  // Work and About take the row's place (Ali, 12-07): the row folds away as
+  // the panel opens, so the panel sits right under Work · name · About, and
+  // comes back as it closes. The details stay under it, as the row opens them.
+  const rowAway = docked && (userOpen !== null || holding);
   const open: Shown | null = holding
     ? "work"
     : (userOpen ?? (detailsInBar && barProject?.detailsOpen ? "details" : null));
@@ -229,7 +233,7 @@ export default function Header({ bar }: { bar: BarData }) {
               "--bar-w-m": open || docked ? PHONE_OPEN : "16rem",
               // An open panel may use the screen down to 12px above its
               // bottom edge: the bar row and the gaps come off it.
-              "--panel-max": docked ? "calc(100dvh - 156px)" : "calc(100dvh - 96px)",
+              "--panel-max": docked && !rowAway ? "calc(100dvh - 156px)" : "calc(100dvh - 96px)",
               // Pebble (Ali picked A, 11-17): full round shut, rounder open.
               borderRadius: open ? "var(--bar-r-open)" : "var(--bar-r)",
               ...panelSize(bar),
@@ -300,12 +304,23 @@ export default function Header({ bar }: { bar: BarData }) {
           <div
             className="grid motion-safe:transition-[grid-template-rows]"
             style={{
-              gridTemplateRows: docked ? "1fr" : "0fr",
+              gridTemplateRows: docked && !rowAway ? "1fr" : "0fr",
               transitionDuration: "320ms",
               transitionTimingFunction: EASE_OUT_CSS,
             }}
           >
-            <div className="min-h-0 overflow-hidden">
+            {/* Away, its text goes first (120ms) so the fold never clips a
+                line mid-word; back, it fades in once there is room for it. */}
+            <div
+              className="min-h-0 overflow-hidden"
+              inert={rowAway}
+              style={{
+                opacity: rowAway ? 0 : 1,
+                transition: rowAway
+                  ? `opacity 120ms ${EASE_OUT_CSS}`
+                  : `opacity 200ms ${EASE_OUT_CSS} 120ms`,
+              }}
+            >
               {row && docked && (
                 <ProjectRowLayout
                   title={row.title}
