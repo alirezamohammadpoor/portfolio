@@ -2,12 +2,11 @@ import type { StartTransitionArgs } from "@/context/TransitionContext";
 import { cloneSourceFromElement } from "@/lib/cloneSource";
 
 /**
- * The way back (prototype): the name link on a project page flies the clip
- * being watched back into that project's card on the home carousel, the
- * reverse of the cover → project flight. On for local dev and the branch
- * previews, off on alirezamp.com until Ali has checked it.
+ * The way back: the name link on a project page flies the clip being
+ * watched back into that project's card on the home carousel, the reverse
+ * of the cover → project flight. Off here falls back to the plain link.
  */
-export const RETURN_FLIGHT = process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";
+export const RETURN_FLIGHT = true;
 
 /**
  * The clone source for the way back: what the centred card of the project
