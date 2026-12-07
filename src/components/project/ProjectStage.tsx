@@ -285,8 +285,14 @@ export default function ProjectStage({
   const [entering, setEntering] = useState(true);
   // The previous project's card joins the strip once the entrance is done:
   // card 1 is the clone's landing rect, and on a server render the strip
-  // would open scrolled to its start, the previous project centred.
-  const hasPrev = hasPrevProject && !entering && !hidden;
+  // would open scrolled to its start, the previous project centred. It also
+  // waits for the strip to be still (prevArmed, below): added to the left
+  // of slide 1 mid-swipe it pushed every card one place right while the
+  // strip stayed where it was, so the swipe settled on the previous
+  // project's card in slide 1's place, and its hold then opened it (Ali,
+  // 12-07: "the past project pops up and replaces the 1st image").
+  const [prevArmed, setPrevArmed] = useState(false);
+  const hasPrev = hasPrevProject && prevArmed && !hidden;
   // Mounted as the landing page of a project → project hand-off.
   const [arrivedInPlace] = useState(() => isTransitioning && inPlace);
   useGSAP(
@@ -410,6 +416,35 @@ export default function ProjectStage({
   const [scrolling, setScrolling] = useState(false);
   // The same, readable from the layout effects without a re-render.
   const scrollingRef = useRef(false);
+  // The previous project's card the padding was last worked out with.
+  const prevSeenRef = useRef<HTMLDivElement | null>(null);
+  // Slide 1's place in the strip's window when the card was armed.
+  const firstXRef = useRef<number | null>(null);
+  // A finger on the strip: a swipe is starting even before it scrolls.
+  const [touching, setTouching] = useState(false);
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !hasPrevProject) return;
+    const down = (e: TouchEvent) => setTouching(e.touches.length > 0);
+    strip.addEventListener("touchstart", down, { passive: true });
+    strip.addEventListener("touchend", down, { passive: true });
+    strip.addEventListener("touchcancel", down, { passive: true });
+    return () => {
+      strip.removeEventListener("touchstart", down);
+      strip.removeEventListener("touchend", down);
+      strip.removeEventListener("touchcancel", down);
+    };
+  }, [hasPrevProject]);
+  // Arm the previous project's card once the entrance is done and the strip
+  // is at rest; once in, it stays (unmounting it would shift the strip back).
+  useEffect(() => {
+    if (prevArmed || !hasPrevProject || entering || hidden || scrolling || touching) return;
+    const strip = stripRef.current;
+    const first = itemRefs.current[0];
+    if (!strip || !first || scrollingRef.current || gsap.isTweening(strip)) return;
+    firstXRef.current = first.offsetLeft - strip.scrollLeft;
+    setPrevArmed(true);
+  }, [prevArmed, hasPrevProject, entering, hidden, scrolling, touching]);
   const last = gallery.length - 1;
   const single = gallery.length <= 1;
   // Centred card including the next project's preview (index stops at the
@@ -545,8 +580,19 @@ export default function ProjectStage({
       const first = prevElRef.current ?? kids[0];
       const lastEl = kids[kids.length - 1];
       if (!first || !lastEl) return;
+      // The previous project's card has just joined the strip: until this
+      // runs it stands where slide 1 stood (the old padding is still on).
+      // Keep every card where it was on screen, mid-motion too: this moves
+      // nothing the eye sees, so it cannot yank a swipe.
+      // Set, not nudged: Chrome may already have re-snapped the strip.
+      const joined = prevElRef.current && prevSeenRef.current !== prevElRef.current;
       strip.style.paddingLeft = `${Math.max(0, (strip.clientWidth - first.offsetWidth) / 2)}px`;
       strip.style.paddingRight = `${Math.max(0, (strip.clientWidth - lastEl.offsetWidth) / 2)}px`;
+      prevSeenRef.current = prevElRef.current;
+      if (joined && kids[0] && firstXRef.current !== null) {
+        strip.scrollLeft = kids[0].offsetLeft - firstXRef.current;
+        return;
+      }
       // Re-centring is for a layout change at rest (a resize, a clip
       // reporting its ratio). Mid-motion it would yank a glide or a native
       // swipe onto the card that was nearest a frame ago; with mandatory
