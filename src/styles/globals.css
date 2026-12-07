@@ -348,24 +348,3 @@
   .work-layer, .work-line { animation: none !important; }
 }
 
-
-/* Uppercase prototype (Ali, 12-07; lab/case/CasePicker, ?case=). Small caps
-   labels get a touch of tracking and drop a size so they read as labels,
-   not shouting. Remove with the picker before the PR. */
-html[data-case] [data-case-eyebrow],
-html[data-case="header"] [data-case-nav] > *,
-html[data-case="all"] [data-case-nav] > *,
-html[data-case="all"] [data-case-links] > * {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-html[data-case] [data-case-eyebrow] {
-  font-size: 11px;
-}
-html[data-case="header"] [data-case-nav] > *,
-html[data-case="all"] [data-case-nav] > * {
-  font-size: 12px;
-}
-html[data-case="all"] [data-case-links] > * {
-  font-size: 12px;
-}
