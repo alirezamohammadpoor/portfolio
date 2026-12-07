@@ -59,7 +59,7 @@ export default function AboutContent({
         <div ref={linksRef} className="mt-6 flex items-baseline gap-8">
           {linkedinUrl && <SocialLink href={linkedinUrl} label="LinkedIn" />}
           {githubUrl && <SocialLink href={githubUrl} label="GitHub" />}
-          {email && <CopyButton value={email} label="Email" />}
+          {email && <CopyButton value={email} label="Email" toast="Email copied" />}
         </div>
       </div>
     </section>

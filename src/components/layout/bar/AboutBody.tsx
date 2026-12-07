@@ -3,7 +3,6 @@
 import NextLink from "next/link";
 import { PortableText } from "next-sanity";
 import CopyButton from "@/components/CopyButton";
-import { CopyLook, useCopyLook } from "@/components/lab/copy/looks";
 import { splitLead } from "@/lib/aboutLead";
 import type { BarData } from "@/sanity/lib/bar";
 
@@ -17,7 +16,6 @@ const LINK = "w-fit hover:opacity-60";
  */
 export default function AboutBody({ about }: { about: NonNullable<BarData["about"]> }) {
   const { lead, body } = splitLead(about.bio);
-  const look = useCopyLook();
   return (
     // The window is Work's height (fixed), so About fills it: the links sit
     // at its foot.
@@ -50,13 +48,11 @@ export default function AboutBody({ about }: { about: NonNullable<BarData["about
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
-          {about.email && look && (
-            <CopyLook look={look} value={about.email} label="Copy my email" className={LINK} />
-          )}
-          {about.email && !look && (
+          {about.email && (
             <CopyButton
               value={about.email}
               label="Copy my email"
+              toast="Email copied"
               className={`${LINK} cursor-pointer text-left`}
             />
           )}

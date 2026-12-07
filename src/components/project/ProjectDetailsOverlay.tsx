@@ -189,7 +189,7 @@ function DetailsLinks({ project }: { project: Project }) {
         <CopyButton
           value={project.sitePassword}
           label="Copy the site password"
-          tip="right"
+          toast="Password copied"
           className="w-fit cursor-pointer text-left hover:opacity-60"
         />
       )}
