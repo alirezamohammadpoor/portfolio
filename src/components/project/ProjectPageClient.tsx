@@ -85,6 +85,7 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
   const techRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const prevPreviewRef = useRef<HTMLDivElement>(null);
 
   const nextSlug = nextProject?.slug?.current ?? undefined;
 
@@ -147,6 +148,21 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
       onComplete: swap,
     });
   }, [nextSlug, nextHasChapters, plainRouter, startTransition]);
+
+  // The previous project (Ali, 12-07): its cover sits left of slide 1 on
+  // the stage and opens in place onto its own slide 1, the stage half of
+  // navigateNext above (the stage's card is centred by its own layout, so
+  // the clone settles onto the next page's card 1 after the swap).
+  const prevSlug = project.prevProject?.slug?.current ?? undefined;
+  const navigatePrev = useCallback(() => {
+    if (!prevSlug) return;
+    const href = `/project/${prevSlug}`;
+    const preview = prevPreviewRef.current;
+    warmPreviewVideo(preview);
+    const source = cloneSourceFromElement(preview, { allowLoadingVideo: true });
+    if (source) startTransition({ ...source, inPlace: true });
+    plainRouter.push(href);
+  }, [prevSlug, plainRouter, startTransition]);
 
   // Any project from the switcher: the picked cover is that project's first
   // card, so it morphs in place onto the page it opens, like the next pill.
@@ -280,6 +296,8 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
         onFirstReady={onFirstReady}
         previewRef={previewRef}
         onNavigateNext={nextSlug ? navigateNext : undefined}
+        prevPreviewRef={prevPreviewRef}
+        onNavigatePrev={prevSlug && prevSlug !== project.slug?.current ? navigatePrev : undefined}
         onNavigateTo={navigateTo}
         isDesktop={isDesktop}
       />

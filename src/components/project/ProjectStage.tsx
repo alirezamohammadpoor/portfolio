@@ -63,6 +63,10 @@ interface ProjectStageProps {
   previewRef?: RefObject<HTMLDivElement | null>;
   /** Run the in-place next-project transition (preview tap or the Pebble's arrow). */
   onNavigateNext?: () => void;
+  /** The previous project's card left of slide 1: its media rect. */
+  prevPreviewRef?: RefObject<HTMLDivElement | null>;
+  /** Open the previous project in place; unset hides its card. */
+  onNavigatePrev?: () => void;
   /** Laptop layout: equal-height cards, flat neighbours, wheel steps. */
   isDesktop?: boolean;
   /** Open any project from the switcher, morphing from `media` when it can. */
@@ -162,6 +166,8 @@ export default function ProjectStage({
   onFirstReady,
   previewRef,
   onNavigateNext,
+  prevPreviewRef,
+  onNavigatePrev,
   isDesktop = false,
   onNavigateTo,
 }: ProjectStageProps) {
@@ -171,6 +177,13 @@ export default function ProjectStage({
   const hasPreview = Boolean(
     nextProject?.firstMedia && nextProject?.slug?.current && onNavigateNext,
   );
+  // The previous project's card, left of slide 1 (Ali, 12-07): hidden at
+  // rest, it comes in as you scroll back past slide 1. Position -1 in posRef.
+  const prevProject = project.prevProject;
+  const hasPrevProject = Boolean(
+    prevProject?.firstMedia && prevProject?.slug?.current && onNavigatePrev,
+  );
+  const prevElRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -223,6 +236,8 @@ export default function ProjectStage({
   // The next project's preview card is centred (it is not in `index`, which
   // counts gallery clips only): the filmstrip steps aside and the Pebble names the next project.
   const [atPreview, setAtPreview] = useState(false);
+  // The previous project's card is centred (posRef -1).
+  const [atPrev, setAtPrev] = useState(false);
   const current = gallery[index];
   // Video ratios as they report metadata (by item key); images carry theirs.
   // An adopted element already knows its size.
@@ -268,6 +283,10 @@ export default function ProjectStage({
   // The cards' CSS settle transition would smooth (and delay) every frame
   // of the entrance, so it is off until the entrance is done.
   const [entering, setEntering] = useState(true);
+  // The previous project's card joins the strip once the entrance is done:
+  // card 1 is the clone's landing rect, and on a server render the strip
+  // would open scrolled to its start, the previous project centred.
+  const hasPrev = hasPrevProject && !entering && !hidden;
   // Mounted as the landing page of a project → project hand-off.
   const [arrivedInPlace] = useState(() => isTransitioning && inPlace);
   useGSAP(
@@ -325,7 +344,7 @@ export default function ProjectStage({
   // The centred clip's A/B test, named in the name pill; the pill reads as
   // the project again over the details or the switcher and on the next
   // project's card.
-  const pillFree = !atPreview && !detailsOpen && !switcherOpen;
+  const pillFree = !atPreview && !atPrev && !detailsOpen && !switcherOpen;
   const testName =
     pillFree && current?._type === "galleryPhones" ? (current.testName ?? null) : null;
   // Any other clip can name itself in the pill too (Sanity `label`, e.g.
@@ -376,9 +395,10 @@ export default function ProjectStage({
   const { chrome } = useBarState();
   const capsule = chrome !== "pill";
   const barTest =
-    !atPreview && current?._type === "galleryPhones" ? (current.testName ?? null) : null;
+    !atPreview && !atPrev && current?._type === "galleryPhones" ? (current.testName ?? null) : null;
   const barClipLabel =
     !atPreview &&
+    !atPrev &&
     !barTest &&
     (current?._type === "galleryPhones" || current?._type === "galleryVideo")
       ? current.label?.trim() || null
@@ -395,6 +415,8 @@ export default function ProjectStage({
   // Centred card including the next project's preview (index stops at the
   // last gallery card): the wheel steps from here.
   const posRef = useRef(0);
+  // A position's card: -1 is the previous project's, past `last` the next's.
+  const cardAt = (i: number) => (i === -1 ? prevElRef.current : itemRefs.current[i]);
   const flat = reduceMotion || isDesktop;
   const nextSlug = nextProject?.slug?.current;
 
@@ -417,6 +439,22 @@ export default function ProjectStage({
       const mid = strip.scrollLeft + strip.clientWidth / 2;
       let best = { d: Infinity, i: 0 };
       let bestAll = { d: Infinity, i: 0 };
+      // The previous project's card: hidden while slide 1 is centred, it
+      // fades (and on the phone grows) in over the scroll back to it.
+      const prevEl = prevElRef.current;
+      const firstEl = itemRefs.current[0];
+      if (prevEl && firstEl) {
+        const c = prevEl.offsetLeft + prevEl.offsetWidth / 2;
+        const c1 = firstEl.offsetLeft + firstEl.offsetWidth / 2;
+        const p = Math.min(1, Math.max(0, (c1 - mid) / Math.max(1, c1 - c)));
+        const dPrev = Math.abs(c - mid);
+        if (dPrev < bestAll.d) bestAll = { d: dPrev, i: -1 };
+        prevEl.style.opacity = String(p);
+        prevEl.style.pointerEvents = p > 0.5 ? "" : "none";
+        prevEl.style.transform =
+          isDesktop || reduceMotion ? "" : `scale(${NEIGHBOUR_SCALE + (1 - NEIGHBOUR_SCALE) * p})`;
+        prevEl.style.zIndex = isDesktop ? "" : String(p > 0.5 ? 10 : 4);
+      }
       itemRefs.current.forEach((el, i) => {
         if (!el) return;
         const dAll = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
@@ -461,6 +499,7 @@ export default function ProjectStage({
       posRef.current = bestAll.i;
       setIndex((prev) => (prev === best.i ? prev : best.i));
       setAtPreview(bestAll.i > last);
+      setAtPrev(bestAll.i === -1);
     };
     let idle = 0;
     const settle = () => {
@@ -492,7 +531,7 @@ export default function ProjectStage({
       scrollingRef.current = false;
       setScrolling(false);
     };
-  }, [gallery.length, reduceMotion, last, isDesktop]);
+  }, [gallery.length, reduceMotion, last, isDesktop, hasPrev]);
 
   // The strip's side padding centres the first and the last card (their
   // widths follow their media, which may report its size late). On the phone
@@ -503,7 +542,7 @@ export default function ProjectStage({
     if (!strip) return;
     const apply = () => {
       const kids = itemRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
-      const first = kids[0];
+      const first = prevElRef.current ?? kids[0];
       const lastEl = kids[kids.length - 1];
       if (!first || !lastEl) return;
       strip.style.paddingLeft = `${Math.max(0, (strip.clientWidth - first.offsetWidth) / 2)}px`;
@@ -513,7 +552,7 @@ export default function ProjectStage({
       // swipe onto the card that was nearest a frame ago; with mandatory
       // snap the browser settles the strip itself when the gesture ends.
       if (gsap.isTweening(strip) || scrollingRef.current) return;
-      const current = itemRefs.current[posRef.current];
+      const current = cardAt(posRef.current);
       // This write scrolls too (the flag goes up until the strip settles), so
       // a second change in the same breath is left to the snap.
       if (current)
@@ -523,12 +562,14 @@ export default function ProjectStage({
     const ro = new ResizeObserver(apply);
     ro.observe(strip);
     itemRefs.current.forEach((el) => el && ro.observe(el));
+    if (prevElRef.current) ro.observe(prevElRef.current);
     return () => {
       ro.disconnect();
       strip.style.paddingLeft = "";
       strip.style.paddingRight = "";
     };
-  }, [isDesktop, gallery.length, hasPreview]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDesktop, gallery.length, hasPreview, hasPrev]);
 
   // Keyboard steps jump (Emil: never animate a keyboard action, it is
   // repeated too often); the wheel glides.
@@ -538,7 +579,7 @@ export default function ProjectStage({
   const glideTargetRef = useRef<number | null>(null);
   const goTo = (i: number, instant = false) => {
     const strip = stripRef.current;
-    const el = itemRefs.current[i];
+    const el = cardAt(i);
     if (!strip || !el) return;
     const left = el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2;
     if (reduceMotion || instant) {
@@ -575,10 +616,10 @@ export default function ProjectStage({
     if (!strip) return posRef.current;
     const mid = strip.scrollLeft + strip.clientWidth / 2;
     let best = { d: Infinity, i: posRef.current };
-    itemRefs.current.forEach((el, i) => {
+    [prevElRef.current, ...itemRefs.current].forEach((el, k) => {
       if (!el) return;
       const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
-      if (d < best.d) best = { d, i };
+      if (d < best.d) best = { d, i: k - 1 };
     });
     return best.i;
   };
@@ -600,7 +641,14 @@ export default function ProjectStage({
       }
       return;
     }
-    if (target < 0) return;
+    if (target < (hasPrev ? -1 : 0)) {
+      // Back past the previous project's card: it opens, once.
+      if (dir < 0 && hasPrev && onNavigatePrev && !handedOffRef.current) {
+        handedOffRef.current = true;
+        onNavigatePrev();
+      }
+      return;
+    }
     posRef.current = target;
     goTo(target, instant);
   };
@@ -622,8 +670,14 @@ export default function ProjectStage({
   // instead of leaving at once.
   useEffect(() => {
     const strip = stripRef.current;
-    if (!strip || !hasPreview) return;
+    if (!strip || (!hasPreview && !hasPrevProject)) return;
     const raf = requestAnimationFrame(() => {
+      // Back from the previous project: parked on its card, come back on slide 1.
+      if (nearest() === -1) {
+        posRef.current = 0;
+        goTo(0, true);
+        return;
+      }
       if (nearest() <= last) return;
       posRef.current = last;
       goTo(last, true);
@@ -666,9 +720,15 @@ export default function ProjectStage({
     // downward one.
     let lastAxis: "x" | "y" | null = null;
     let startedAtEnd = false;
+    // The same at the start, where the previous project's card sits.
+    let startedAtStart = false;
     const stripAtEnd = () => {
       const strip = stripRef.current;
       return !!strip && strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
+    };
+    const stripAtStart = () => {
+      const strip = stripRef.current;
+      return !!strip && strip.scrollLeft <= 2;
     };
     const onWheel = (e: WheelEvent) => {
       // ctrl+wheel is the browser's zoom.
@@ -693,6 +753,7 @@ export default function ProjectStage({
         trough = Infinity;
         acc = 0;
         startedAtEnd = axis === "x" && stripAtEnd();
+        startedAtStart = axis === "x" && stripAtStart();
       } else if (magnitude < lastDelta) {
         decaying = true;
         trough = Math.min(trough, magnitude);
@@ -708,7 +769,7 @@ export default function ProjectStage({
         return;
       }
       if (consumed) return;
-      if (axis === "x" && (!startedAtEnd || delta <= 0)) return;
+      if (axis === "x" && !((startedAtEnd && delta > 0) || (startedAtStart && delta < 0))) return;
       acc += delta;
       if (Math.abs(acc) < WHEEL_STEP) return;
       consumed = true;
@@ -751,6 +812,16 @@ export default function ProjectStage({
     }, AUTO_NEXT_MS);
     return () => window.clearTimeout(t);
   }, [atPreview, scrolling, covered, hidden, onNavigateNext]);
+  // The same hold on the previous project's card (Ali, 12-07: "same as next").
+  useEffect(() => {
+    if (!atPrev || !hasPrev || scrolling || covered || hidden || !onNavigatePrev) return;
+    const t = window.setTimeout(() => {
+      if (handedOffRef.current) return;
+      handedOffRef.current = true;
+      onNavigatePrev();
+    }, AUTO_NEXT_MS);
+    return () => window.clearTimeout(t);
+  }, [atPrev, hasPrev, scrolling, covered, hidden, onNavigatePrev]);
 
   // The next project in the Pebble (Ali picked C, 11-27): with its cover
   // centred the row names it, and its arrow fills over the hold. No picture
@@ -789,7 +860,15 @@ export default function ProjectStage({
               holdMs: AUTO_NEXT_MS,
               go: onNavigateNext,
             }
-          : null,
+          : atPrev && hasPrev && onNavigatePrev
+            ? {
+                title: prevProject?.title ?? "Previous project",
+                back: true,
+                holding: !scrolling && !covered && !hidden,
+                holdMs: AUTO_NEXT_MS,
+                go: onNavigatePrev,
+              }
+            : null,
     });
   }, [
     capsule,
@@ -809,6 +888,10 @@ export default function ProjectStage({
     onNavigateNext,
     toStart,
     nextProject?.title,
+    atPrev,
+    hasPrev,
+    onNavigatePrev,
+    prevProject?.title,
     scrolling,
     covered,
   ]);
@@ -821,17 +904,21 @@ export default function ProjectStage({
   // sideways-swipe rule in the wheel effect above.
   useEffect(() => {
     const strip = stripRef.current;
-    if (isDesktop || !strip || !hasPreview) return;
-    let start: { x: number; y: number } | null = null;
+    if (isDesktop || !strip || (!hasPreview && !hasPrev)) return;
+    let start: { x: number; y: number; end: "next" | "prev" } | null = null;
     const atEnd = () => strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
       // posRef: the next project's card is the centred one, even while the
-      // strip is still settling from the swipe that brought it in.
+      // strip is still settling from the swipe that brought it in. The
+      // previous project's card mirrors it at the start of the strip.
+      const ok = e.touches.length === 1 && t && !gsap.isTweening(strip);
       start =
-        e.touches.length === 1 && t && (atEnd() || posRef.current > last) && !gsap.isTweening(strip)
-          ? { x: t.clientX, y: t.clientY }
-          : null;
+        ok && hasPreview && (atEnd() || posRef.current > last)
+          ? { x: t.clientX, y: t.clientY, end: "next" }
+          : ok && hasPrev && (strip.scrollLeft <= 2 || posRef.current === -1)
+            ? { x: t.clientX, y: t.clientY, end: "prev" }
+            : null;
     };
     const onEnd = (e: TouchEvent) => {
       const t = e.changedTouches[0];
@@ -840,10 +927,12 @@ export default function ProjectStage({
       if (!s || !t || detailsOpenRef.current || hiddenRef.current) return;
       const dx = t.clientX - s.x;
       const dy = t.clientY - s.y;
-      if (dx > -SWIPE_NEXT_PX || Math.abs(dx) < Math.abs(dy)) return;
+      if (Math.abs(dx) < Math.abs(dy)) return;
+      if (s.end === "next" ? dx > -SWIPE_NEXT_PX : dx < SWIPE_NEXT_PX) return;
       if (handedOffRef.current) return;
       handedOffRef.current = true;
-      onNavigateNext?.();
+      if (s.end === "next") onNavigateNext?.();
+      else onNavigatePrev?.();
     };
     const onCancel = () => {
       start = null;
@@ -856,7 +945,7 @@ export default function ProjectStage({
       strip.removeEventListener("touchend", onEnd);
       strip.removeEventListener("touchcancel", onCancel);
     };
-  }, [isDesktop, hasPreview, onNavigateNext, last]);
+  }, [isDesktop, hasPreview, hasPrev, onNavigateNext, onNavigatePrev, last]);
 
   // A video first card reports ready on its first presented frame (see
   // firstFrame.ts): the clone covering it must not leave on a black frame.
@@ -1210,6 +1299,37 @@ export default function ProjectStage({
             });
           }}
         >
+          {/* The previous project's cover, left of slide 1:
+            hidden at rest (the measure loop fades it in as the strip
+            scrolls back to it), the same card the next project gets. */}
+          {hasPrev && prevProject && (
+            <div
+              ref={prevElRef}
+              className="relative shrink-0 snap-center will-change-transform"
+              style={{
+                ...(isDesktop
+                  ? {
+                      ...deskBox(LANDING_ASPECT[landingKind(prevProject.hasChapters)], 0),
+                      marginRight: DESK_GAP,
+                    }
+                  : { width: ITEM_W, marginRight: -OVERLAP }),
+                opacity: 0,
+                pointerEvents: "none",
+              }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label="Previous project"
+            >
+              <NextProjectPreview
+                nextProject={prevProject}
+                previewRef={prevPreviewRef}
+                onNavigate={onNavigatePrev!}
+                imageWidth={isDesktop ? 1600 : 900}
+                sizes={LANDING_SIZES[landingKind(prevProject.hasChapters)]}
+                aspect={LANDING_ASPECT[landingKind(prevProject.hasChapters)]}
+              />
+            </div>
+          )}
           {gallery.map((item, i) => {
             if (item._type === "galleryPhones") {
               const phonesFrame = resolveFrame(item.frame, project, "phones");
@@ -1449,14 +1569,14 @@ export default function ProjectStage({
         {single ? "" : `${index + 1} of ${gallery.length}`}
       </p>
 
-      <ClipMeter shown={!covered && !atPreview} reduceMotion={reduceMotion} />
+      <ClipMeter shown={!covered && !atPreview && !atPrev} reduceMotion={reduceMotion} />
 
       {/* Progress: a filmstrip at the bottom centre (Ali, 11-04). */}
       <GalleryProgress
         gallery={gallery}
         index={index}
         onEnd={onEnd}
-        atPreview={atPreview && hasPreview}
+        atPreview={(atPreview && hasPreview) || (atPrev && hasPrev)}
         nextProject={nextProject}
         title={project.title ?? "Project"}
         isDesktop={isDesktop}
@@ -1466,6 +1586,8 @@ export default function ProjectStage({
           goTo(i);
         }}
         onNavigateNext={nextSlug ? onNavigateNext : undefined}
+        prevProject={hasPrevProject ? prevProject : undefined}
+        onNavigatePrev={hasPrevProject ? onNavigatePrev : undefined}
       />
 
       {(chrome === "pill" || chrome === "overlay") && (

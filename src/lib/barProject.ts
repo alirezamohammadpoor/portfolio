@@ -10,9 +10,12 @@ import { useSyncExternalStore, type ReactNode } from "react";
 
 export type StageChrome = "pill" | "docked" | "title" | "overlay";
 
-/** The next project, while its cover is centred on the stage. */
+/** The next project, while its cover is centred on the stage (or the
+ * previous one, `back`, scrolled to past slide 1). */
 export type BarNext = {
   title: string;
+  /** The previous project: "Previous project", the arrow points back. */
+  back?: boolean;
   /** The hold before the page moves on by itself is running. */
   holding: boolean;
   holdMs: number;
@@ -30,7 +33,7 @@ export type BarProject = {
   closeDetails: () => void;
   /** The project's text, for a bar that opens the details inside itself. */
   details: ReactNode;
-  /** Set while the next project's cover is centred: the row names it. */
+  /** Set while the next (or previous) project's cover is centred: the row names it. */
   next: BarNext | null;
   /** Back to the first card: the project was opened again from Work. */
   toStart: () => void;
