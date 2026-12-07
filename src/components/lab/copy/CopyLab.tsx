@@ -72,7 +72,7 @@ function useFlag(ms: number): [boolean, () => void] {
 
 /** Two labels stacked in one grid cell: the box keeps the wider one, the
  * shown one slides up into place (a short roll, like a counter). */
-function Roll({
+export function Roll({
   a,
   b,
   showB,

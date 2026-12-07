@@ -1,4 +1,7 @@
+"use client";
+
 import type { ABOUT_QUERY_RESULT } from "@/sanity/types";
+import { CopyLook, useCopyLook } from "@/components/lab/copy/looks";
 
 export type Contact = Pick<NonNullable<ABOUT_QUERY_RESULT>, "email" | "linkedinUrl" | "githubUrl">;
 
@@ -11,11 +14,15 @@ export function ClosingLine({ contact }: { contact: Contact }) {
   // The journal's link style: a hairline under the word and a pistachio
   // sweep behind it on hover.
   const link = "link-highlight border-b border-primary";
-  const email = contact.email ? (
-    <a href={`mailto:${contact.email}`} className={link}>
-      email
-    </a>
-  ) : null;
+  const look = useCopyLook();
+  const email =
+    contact.email && look ? (
+      <CopyLook look={look} value={contact.email} label="email" className={link} inline />
+    ) : contact.email ? (
+      <a href={`mailto:${contact.email}`} className={link}>
+        email
+      </a>
+    ) : null;
   const profiles = [
     contact.linkedinUrl ? (
       <a

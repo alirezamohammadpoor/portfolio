@@ -3,7 +3,7 @@
 import NextLink from "next/link";
 import { PortableText } from "next-sanity";
 import CopyButton from "@/components/CopyButton";
-import BarToastCopy, { useCopyLook } from "@/components/lab/copy/BarToastCopy";
+import { CopyLook, useCopyLook } from "@/components/lab/copy/looks";
 import { splitLead } from "@/lib/aboutLead";
 import type { BarData } from "@/sanity/lib/bar";
 
@@ -50,14 +50,10 @@ export default function AboutBody({ about }: { about: NonNullable<BarData["about
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
-          {about.email && look === "toast" && (
-            <BarToastCopy
-              value={about.email}
-              label="Copy my email"
-              className={`${LINK} cursor-pointer text-left`}
-            />
+          {about.email && look && (
+            <CopyLook look={look} value={about.email} label="Copy my email" className={LINK} />
           )}
-          {about.email && look !== "toast" && (
+          {about.email && !look && (
             <CopyButton
               value={about.email}
               label="Copy my email"
