@@ -115,11 +115,13 @@ export function ProjectDetailsText({
   if (compact) {
     return (
       <div className="px-margin pb-6 desktop:pb-8">
-        {project.shortDescription && (
+        {/* The short line already sits on the home card (and in link
+            previews), so it only stands in when there is no long text. */}
+        {!description && project.shortDescription && (
           <p className="text-lead text-primary">{project.shortDescription}</p>
         )}
         {description && (
-          <div className="mt-3 text-sub text-primary desktop:text-body [&_p+p]:mt-3">
+          <div className="text-sub text-primary desktop:text-body [&_p+p]:mt-3">
             <PortableText value={description} components={portableTextComponents} />
           </div>
         )}
@@ -132,13 +134,13 @@ export function ProjectDetailsText({
   }
   return (
     <>
-      {project.shortDescription && (
+      {!description && project.shortDescription && (
         <p className="text-h3 text-primary desktop:text-h2 desktop:text-center">
           {project.shortDescription}
         </p>
       )}
       {description && (
-        <div className="mt-6 text-sub text-primary desktop:mt-10 desktop:text-lead [&_p+p]:mt-4">
+        <div className="text-sub text-primary desktop:text-lead [&_p+p]:mt-4">
           <PortableText value={description} components={portableTextComponents} />
         </div>
       )}
@@ -150,11 +152,6 @@ export function ProjectDetailsText({
   );
 }
 
-/**
- * The project's links, short, in one row like the About panel's foot (Ali,
- * 12-07): the case study, the site, its password right after the site it
- * unlocks, then the code.
- */
 /** The stack under a grey "Built with" eyebrow, 12 px on phone and 14 px on
  *  laptop, the same as the links (Ali, 12-07, option A on the Figma page
  *  "Tech stack · 12-07"). */
@@ -167,6 +164,11 @@ function TechStack({ stack, className = "" }: { stack: string[]; className?: str
   );
 }
 
+/**
+ * The project's links, short, in one row like the About panel's foot (Ali,
+ * 12-07): the case study, the site, its password right after the site it
+ * unlocks, then the code.
+ */
 function DetailsLinks({ project }: { project: Project }) {
   const link = "w-fit hover:opacity-60";
   const caseStudy = project.caseStudy?.slug?.current ? (
