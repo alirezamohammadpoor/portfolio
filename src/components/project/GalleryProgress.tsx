@@ -123,8 +123,7 @@ function Filmstrip({
   // 6 px gaps and the 8 px before the cover, and the index button with
   // its 8 px when there is one).
   const shown = (gallery.length > 1 ? gallery.length : 0) + (hasNext ? 1 : 0) + (hasPrev ? 1 : 0);
-  // Room each end takes beside the 6 px gap: 8 px of gap, or the hairline
-  // with its 6 px of margin and the next 6 px gap (about 13 px).
+  // Room each end takes beside the 6 px gap (8 px of gap).
   const endRoom = 8;
   const thumbW = isDesktop
     ? "56px"
@@ -137,36 +136,43 @@ function Filmstrip({
   // 11-27, "Next project in the Pebble").
   const handOver = atPreview && hasNext;
 
-  // The row slides to keep the current thumb centred, held at its ends, when
-  // it is wider than the room between the margins. The left edge is a plain
-  // cut; the right one fades while more of the row is off screen (Ali, 12-07).
+  // When the row is wider than the room between the margins (a phone) it
+  // scrolls on its own under the finger, and each new slide glides it to
+  // keep the current thumb centred, held at its ends. The left edge is a
+  // plain cut; the right one fades while more of the row is off screen
+  // (Ali, 12-07).
   const viewRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
-  const [slide, setSlide] = useState({ x: 0, more: false });
+  const [more, setMore] = useState(false);
+  const firstPlace = useRef(true);
   useLayoutEffect(() => {
     if (!lines) return;
     const view = viewRef.current;
     const row = rowRef.current;
     if (!view || !row) return;
-    const place = () => {
-      const cw = view.clientWidth;
-      const rw = row.scrollWidth;
-      if (rw <= cw + 1) {
-        setSlide((p) => (p.x === 0 && !p.more ? p : { x: 0, more: false }));
-        return;
-      }
-      const cur = row.querySelector<HTMLElement>('[aria-current="true"]');
-      const c = cur ? cur.offsetLeft + cur.offsetWidth / 2 : 0;
-      const x = Math.round(Math.max(0, Math.min(c - cw / 2, rw - cw)));
-      const more = x < rw - cw - 1;
-      setSlide((p) => (p.x === x && p.more === more ? p : { x, more }));
-    };
-    place();
-    const ro = new ResizeObserver(place);
+    const cur = row.querySelector<HTMLElement>('[aria-current="true"]');
+    if (cur) {
+      const max = view.scrollWidth - view.clientWidth;
+      const left = Math.max(0, Math.min(max, cur.offsetLeft + cur.offsetWidth / 2 - view.clientWidth / 2));
+      view.scrollTo({ left, behavior: firstPlace.current || reduceMotion ? "auto" : "smooth" });
+      firstPlace.current = false;
+    }
+  }, [lines, index, gallery.length, hasPrev, hasNext, reduceMotion]);
+  useLayoutEffect(() => {
+    if (!lines) return;
+    const view = viewRef.current;
+    if (!view) return;
+    const update = () => setMore(view.scrollLeft < view.scrollWidth - view.clientWidth - 1);
+    update();
+    view.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
     ro.observe(view);
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, [lines, index, gallery.length, hasPrev, hasNext]);
+    if (rowRef.current) ro.observe(rowRef.current);
+    return () => {
+      view.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [lines]);
   return (
     <div
       data-stage-chrome="film"
@@ -175,12 +181,15 @@ function Filmstrip({
       <div
         ref={viewRef}
         // The outline of the current thumb sits 3 px outside it: the view
-        // keeps that room inside its clip. `clip`, not `hidden`: a hidden
-        // box still scrolls, and focusing a thumb scrolled it on top of the
-        // row's own slide.
-        className={lines ? "relative -my-1 max-w-full overflow-clip py-1" : "relative"}
+        // keeps that room inside its scroll box.
+        className={
+          lines
+            ? "relative -my-1 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "relative"
+        }
+        data-lenis-prevent={lines || undefined}
         style={
-          lines && slide.more
+          lines && more
             ? { maskImage: "linear-gradient(90deg, #000 calc(100% - 24px), transparent)" }
             : undefined
         }
@@ -192,10 +201,7 @@ function Filmstrip({
           inert={handOver || undefined}
           style={{
             opacity: handOver ? 0 : 1,
-            transform: slide.x ? `translateX(${-slide.x}px)` : undefined,
-            transition: reduceMotion
-              ? "none"
-              : `opacity ${ease}, transform 400ms ${EASE_OUT_CSS}`,
+            transition: reduceMotion ? "none" : `opacity ${ease}`,
           }}
         >
           {onOpenIndex && (
