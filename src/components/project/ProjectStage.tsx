@@ -65,7 +65,7 @@ interface ProjectStageProps {
   onNavigateNext?: () => void;
   /** The previous project's card left of slide 1: its media rect. */
   prevPreviewRef?: RefObject<HTMLDivElement | null>;
-  /** Open the previous project in place (PREV_PROJECT); unset hides its card. */
+  /** Open the previous project in place; unset hides its card. */
   onNavigatePrev?: () => void;
   /** Laptop layout: equal-height cards, flat neighbours, wheel steps. */
   isDesktop?: boolean;
@@ -1299,7 +1299,7 @@ export default function ProjectStage({
             });
           }}
         >
-          {/* The previous project's cover (PREV_PROJECT), left of slide 1:
+          {/* The previous project's cover, left of slide 1:
             hidden at rest (the measure loop fades it in as the strip
             scrolls back to it), the same card the next project gets. */}
           {hasPrev && prevProject && (

@@ -22,7 +22,6 @@ import { warmPreviewVideo } from "@/components/project/NextProjectPreview";
 import { DESKTOP_QUERY, useIsDesktop } from "@/hooks/useIsDesktop";
 import ScrollProgress from "@/components/project/ScrollProgress";
 import ProjectTextShell from "@/components/project/ProjectTextShell";
-import { PREV_PROJECT } from "@/lib/prevProject";
 import dynamic from "next/dynamic";
 
 // The chapter page is parked (CHAPTER_PAGE in lib/landing): loaded only if a
@@ -150,11 +149,11 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
     });
   }, [nextSlug, nextHasChapters, plainRouter, startTransition]);
 
-  // The previous project (PREV_PROJECT): its cover sits left of slide 1 on
+  // The previous project (Ali, 12-07): its cover sits left of slide 1 on
   // the stage and opens in place onto its own slide 1, the stage half of
   // navigateNext above (the stage's card is centred by its own layout, so
   // the clone settles onto the next page's card 1 after the swap).
-  const prevSlug = PREV_PROJECT ? (project.prevProject?.slug?.current ?? undefined) : undefined;
+  const prevSlug = project.prevProject?.slug?.current ?? undefined;
   const navigatePrev = useCallback(() => {
     if (!prevSlug) return;
     const href = `/project/${prevSlug}`;
