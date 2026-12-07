@@ -8,7 +8,7 @@ import { PortableText } from "next-sanity";
 import type { PROJECT_BY_SLUG_QUERY_RESULT } from "@/sanity/types";
 import { portableTextComponents } from "@/components/portableText/components";
 import { EASE_OUT_CSS } from "@/lib/motion";
-import CopyButton from "@/components/CopyButton";
+import CopyButton, { CopyThenOpenLink } from "@/components/CopyButton";
 import { useModalFocus } from "@/hooks/useModalFocus";
 
 type Project = NonNullable<PROJECT_BY_SLUG_QUERY_RESULT>;
@@ -168,19 +168,30 @@ function DetailsLinks({ project }: { project: Project }) {
   ) : null;
   const rest = (
     <>
-      {project.siteUrl && (
+      {/* With a password, Visit the site copies it, shows the toast, then
+          opens the site; a password alone stays a copy button. */}
+      {project.siteUrl && project.sitePassword ? (
+        <CopyThenOpenLink
+          href={project.siteUrl}
+          value={project.sitePassword}
+          toast="Password copied"
+          className={link}
+        >
+          Visit the site
+          <span className="sr-only"> (copies the password, opens in a new tab)</span>
+        </CopyThenOpenLink>
+      ) : project.siteUrl ? (
         <NextLink href={project.siteUrl} target="_blank" rel="noopener noreferrer" className={link}>
           Visit the site<span className="sr-only"> (opens in a new tab)</span>
         </NextLink>
-      )}
-      {project.sitePassword && (
+      ) : project.sitePassword ? (
         <CopyButton
           value={project.sitePassword}
           label="Password"
           toast="Password copied"
           className={`${link} cursor-pointer text-left`}
         />
-      )}
+      ) : null}
       {project.repoUrl && (
         <NextLink href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={link}>
           GitHub<span className="sr-only"> (opens in a new tab)</span>
