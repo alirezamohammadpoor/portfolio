@@ -124,9 +124,7 @@ export function ProjectDetailsText({
           </div>
         )}
         {project.techStack && project.techStack.length > 0 && (
-          <p className="mt-3 text-sub text-primary desktop:text-body">
-            {project.techStack.join(", ")}
-          </p>
+          <TechStack stack={project.techStack} className="mt-5 desktop:mt-6" />
         )}
         <DetailsLinks project={project} />
       </div>
@@ -145,9 +143,7 @@ export function ProjectDetailsText({
         </div>
       )}
       {project.techStack && project.techStack.length > 0 && (
-        <p className="mt-6 text-sub text-primary desktop:text-lead">
-          {project.techStack.join(", ")}
-        </p>
+        <TechStack stack={project.techStack} className="mt-6 desktop:mt-10" />
       )}
       <DetailsLinks project={project} />
     </>
@@ -159,6 +155,17 @@ export function ProjectDetailsText({
  * 12-07): the case study, the site, its password right after the site it
  * unlocks, then the code.
  */
+/** The stack under a grey "Built with" eyebrow, both at 12 px on every
+ *  screen (Ali, 12-07, option A on the Figma page "Tech stack · 12-07"). */
+function TechStack({ stack, className = "" }: { stack: string[]; className?: string }) {
+  return (
+    <div className={`text-sub ${className}`}>
+      <p className="text-secondary">Built with</p>
+      <p className="mt-1 text-primary">{stack.join(", ")}</p>
+    </div>
+  );
+}
+
 function DetailsLinks({ project }: { project: Project }) {
   const link = "w-fit hover:opacity-60";
   const caseStudy = project.caseStudy?.slug?.current ? (
