@@ -22,7 +22,7 @@ const VARIANTS: { id: Variant; name: string; note: string }[] = [
   {
     id: "ring",
     name: "Saturn ring",
-    note: "The label rolls to Copied and the 26.7° ring with its gap draws once beside it.",
+    note: "The 26.7° ring with its gap draws around the label, then tightens into a pill that reads Copied.",
   },
 ];
 
@@ -57,10 +57,22 @@ function useFlag(ms: number): [boolean, () => void] {
 
 /** Two labels stacked in one grid cell: the box keeps the wider one, the
  * shown one slides up into place (a short roll, like a counter). */
-function Roll({ a, b, showB }: { a: React.ReactNode; b: React.ReactNode; showB: boolean }) {
+function Roll({
+  a,
+  b,
+  showB,
+  center = false,
+}: {
+  a: React.ReactNode;
+  b: React.ReactNode;
+  showB: boolean;
+  center?: boolean;
+}) {
   const t = `opacity 220ms ${EASE_OUT_CSS}, translate 220ms ${EASE_OUT_CSS}`;
   return (
-    <span className="relative inline-grid overflow-hidden text-left">
+    <span
+      className={`relative inline-grid overflow-hidden ${center ? "justify-items-center text-center" : "text-left"}`}
+    >
       <span
         className="col-start-1 row-start-1 motion-reduce:!translate-y-0"
         style={{ transition: t, opacity: showB ? 0 : 1, translate: showB ? "0 -60%" : "0 0" }}
@@ -149,86 +161,166 @@ function ToastCopy({ email, anchor }: { email: string; anchor: HTMLElement | nul
   );
 }
 
-/** Saturn's ring alone at its 26.7° opening (ry/rx = sin 26.7° ≈ 0.45), the
- * loader mark from the ring brief: outer edge, Cassini gap, inner edge. No
- * planet: at text size a planet in it reads as an eye. Drawn once on copy. */
-function Ring() {
-  const rx = 10;
-  const ry = rx * 0.449;
-  const arc = (k: number, sweep: 0 | 1) =>
-    `M ${-rx * k} 0 A ${rx * k} ${ry * k} 0 0 ${sweep} ${rx * k} 0`;
-  return (
-    <svg
-      viewBox="-11 -6 22 12"
-      className="h-[0.8em] w-[1.5em] shrink-0 overflow-visible"
-      aria-hidden
-    >
-      <path
-        d={arc(1, 1)}
-        pathLength={1}
-        className="ring-draw"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1}
-      />
-      <path
-        d={arc(0.82, 1)}
-        pathLength={1}
-        className="ring-draw ring-draw-late"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={0.7}
-        opacity={0.5}
-      />
-      <path
-        d={arc(1, 0)}
-        pathLength={1}
-        className="ring-draw"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1}
-      />
-      <path
-        d={arc(0.82, 0)}
-        pathLength={1}
-        className="ring-draw ring-draw-late"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={0.7}
-        opacity={0.5}
-      />
-    </svg>
-  );
+const OPEN = 0.449; // sin 26.7°: Saturn's ring opening, ry / rx
+const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+type Box = { w: number; h: number };
+type Shape = { w: number; h: number; r: number };
+
+/** The ring at the 26.7° opening that just holds the label's box. */
+function ringFor({ w, h }: Box): Shape {
+  const rx = Math.sqrt((w / 2) ** 2 + (h / 2 / OPEN) ** 2) + 4;
+  return { w: rx * 2, h: rx * 2 * OPEN, r: 0 };
+}
+/** The pill the ring tightens into: the label plus the bar's padding. */
+function pillFor({ w, h }: Box): Shape {
+  return { w: w + 28, h: h + 12, r: 0 };
 }
 
+/**
+ * Saturn's ring as the portfolio's mark around a control (Ali, 12-07): on
+ * copy the ring draws around the label at its 26.7° opening, Cassini gap and
+ * all, then tightens into a pill that holds "Copied", then lets go. One rAF
+ * tween drives an SVG rect whose corner radius equals half its height, so the
+ * same shape is an ellipse when wide and tall, a pill when it hugs the text.
+ */
 function RingCopy({ email }: { email: string }) {
-  const [copied, flash] = useFlag(1800);
-  const [play, setPlay] = useState(0);
+  const btn = useRef<HTMLButtonElement>(null);
+  const outer = useRef<SVGRectElement>(null);
+  const inner = useRef<SVGRectElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const raf = useRef(0);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  const place = (
+    el: SVGRectElement | null,
+    s: { w: number; h: number },
+    cx: number,
+    cy: number,
+  ) => {
+    if (!el) return;
+    el.setAttribute("x", String(cx - s.w / 2));
+    el.setAttribute("y", String(cy - s.h / 2));
+    el.setAttribute("width", String(s.w));
+    el.setAttribute("height", String(s.h));
+    // rx = w/2, ry = h/2 is an ellipse; as the shape narrows to a pill, rx
+    // falls to h/2 so the ends stay round and the long sides go straight.
+    const ry = s.h / 2;
+    el.setAttribute("rx", String(Math.max(ry, Math.min(s.w / 2, (s as Shape).r || s.w / 2))));
+    el.setAttribute("ry", String(ry));
+  };
+
+  const run = () => {
+    const b = btn.current;
+    const o = outer.current;
+    const i = inner.current;
+    const g = svg.current;
+    if (!b || !o || !i || !g) return;
+    cancelAnimationFrame(raf.current);
+    const box = { w: b.offsetWidth, h: b.offsetHeight };
+    const ring = ringFor(box);
+    const pill = pillFor(box);
+    const W = ring.w + 8;
+    const H = Math.max(ring.h, pill.h) + 8;
+    g.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    g.style.width = `${W}px`;
+    g.style.height = `${H}px`;
+    const cx = W / 2;
+    const cy = H / 2;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Beats (ms): draw the ring 0-520, hold 80, tighten 600-960, hold the
+    // pill to 2200, fade by 2500.
+    const DRAW = 520;
+    const T0 = 600;
+    const T1 = 960;
+    const HOLD = 2200;
+    const END = 2500;
+    const start = performance.now();
+    setCopied(false);
+    setBusy(true);
+    o.style.strokeDasharray = "1";
+    const frame = (now: number) => {
+      const t = reduce ? Math.max(now - start, T1) : now - start;
+      const d = ease(Math.min(1, t / DRAW));
+      const k = t < T0 ? 0 : ease(Math.min(1, (t - T0) / (T1 - T0)));
+      const shape = {
+        w: lerp(ring.w, pill.w, k),
+        h: lerp(ring.h, pill.h, k),
+        r: lerp(ring.w / 2, pill.h / 2, k),
+      };
+      place(o, shape, cx, cy);
+      // The Cassini gap: a fainter inner edge, 82% of the ring, that folds
+      // into the outer line as the ring becomes a pill.
+      const gap = lerp(0.82, 1, k);
+      place(i, { w: shape.w * gap, h: shape.h * gap, r: shape.r * gap } as Shape, cx, cy);
+      o.style.strokeDashoffset = String(1 - d);
+      // Drawn: drop the dash so the start point leaves no seam.
+      if (d >= 1) o.style.strokeDasharray = "none";
+      i.style.strokeDashoffset = String(1 - ease(Math.max(0, Math.min(1, (t - 120) / DRAW))));
+      i.style.opacity = String(0.45 * (1 - k));
+      if (t >= T0 + 120) setCopied(true);
+      const fade = t < HOLD ? 1 : Math.max(0, 1 - (t - HOLD) / (END - HOLD));
+      g.style.opacity = String(fade);
+      if (t >= HOLD) setCopied(false);
+      if (t < END) raf.current = requestAnimationFrame(frame);
+      else setBusy(false);
+    };
+    raf.current = requestAnimationFrame(frame);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={() => {
-        copy(email);
-        setPlay((p) => p + 1);
-        flash();
-      }}
-      aria-label="Copy my email"
-      className={`${copied ? "" : LINK} cursor-pointer text-left text-primary`}
-    >
-      <Roll
-        a="Copy my email"
-        b={
-          <span className="inline-flex items-center gap-1.5">
-            Copied
-            {play > 0 && <Ring key={play} />}
+    <span className="relative inline-flex items-center justify-center">
+      <svg
+        ref={svg}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-visible text-primary"
+        style={{ opacity: 0 }}
+      >
+        <rect
+          ref={inner}
+          pathLength={1}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={0.75}
+          strokeDasharray={1}
+        />
+        <rect
+          ref={outer}
+          pathLength={1}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1}
+          strokeDasharray={1}
+        />
+      </svg>
+      <button
+        ref={btn}
+        type="button"
+        onClick={() => {
+          copy(email);
+          run();
+        }}
+        aria-label="Copy my email"
+        className={`${busy ? "" : LINK} relative cursor-pointer text-left text-primary`}
+      >
+        <span className="relative inline-grid">
+          {/* Keeps the button as wide as its label while Copied shows, so
+              the pill is sized from the label it replaced. */}
+          <span className="invisible col-start-1 row-start-1">Copy my email</span>
+          <span className="col-start-1 row-start-1 grid">
+            <Roll a="Copy my email" b="Copied" showB={copied} center />
           </span>
-        }
-        showB={copied}
-      />
-      <span aria-live="polite" className="sr-only">
-        {copied ? "Email copied" : ""}
-      </span>
-    </button>
+        </span>
+        <span aria-live="polite" className="sr-only">
+          {copied ? "Email copied" : ""}
+        </span>
+      </button>
+    </span>
   );
 }
 

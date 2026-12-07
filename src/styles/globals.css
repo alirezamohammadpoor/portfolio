@@ -348,35 +348,3 @@
   .work-layer, .work-line { animation: none !important; }
 }
 
-/* /lab/copy: the Saturn ring draws its outer edge, then the inner edge
-   past the gap, then the planet settles in. */
-@keyframes ring-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes ring-dot {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-.ring-draw {
-  stroke-dasharray: 1;
-  animation: ring-draw 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-.ring-draw-late {
-  animation-delay: 120ms;
-}
-.ring-dot {
-  animation: ring-dot 280ms 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring-draw,
-  .ring-dot {
-    animation: none;
-  }
-}
