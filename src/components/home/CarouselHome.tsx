@@ -10,6 +10,7 @@ import {
   href,
   useEntrance,
   useOpenProject,
+  useReturnLanding,
   type Project,
   type CarouselProps,
 } from "./carousel";
@@ -39,7 +40,9 @@ const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
  * starts to drift.
  */
 export default function CarouselHome({ projects, contact, intro, rootRef }: CarouselProps) {
-  useEntrance(rootRef);
+  const returning = useReturnLanding(projects);
+  const { landingRef, placeRef } = returning;
+  useEntrance(rootRef, landingRef);
   const open = useOpenProject();
   const count = projects.length;
   // The recordings run flush and touching, down to the bottom edge (Ali
@@ -63,8 +66,11 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     if (!track) return;
     const reduced = prefersReducedMotion();
     const top = reduced ? 0 : DRIFT;
-    const glideOn = !reduced && getReelState() === "off";
+    let glideOn = !reduced && getReelState() === "off";
     let x = 0;
+    // Wheel distance the row still has to cover: it eases in over the next
+    // frames instead of jumping (reduced motion: at once).
+    let owed = 0;
     let speed = top;
     let last = performance.now();
     const start = last;
@@ -90,6 +96,23 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(track);
+    // The way back: card k takes the first card's place, the row holds
+    // still (no glide) until the clone has landed on it.
+    placeRef.current = (k) => {
+      measure();
+      const card = track.children[k] as HTMLElement | undefined;
+      if (!card || !lefts.length) return null;
+      // Focusing a card (the tap that opened the project) can scroll the
+      // clipped band sideways; the row's place is the transform alone.
+      if (track.parentElement) track.parentElement.scrollLeft = 0;
+      glideOn = false;
+      speed = 0;
+      owed = 0;
+      x = -(lefts[k] - lefts[0]);
+      shiftNow = x;
+      track.style.transform = `translate3d(${x}px,0,0)`;
+      return card.querySelector<HTMLElement>("[data-cover]");
+    };
     let band: DOMRect | null = null;
     let mouse: { x: number; y: number } | null = null;
     // Whether the row is what the cursor is on, not something over it (the
@@ -123,9 +146,6 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     };
     let fling = 0;
     let movingUntil = 0;
-    // Wheel distance the row still has to cover: it eases in over the next
-    // frames instead of jumping (reduced motion: at once).
-    let owed = 0;
     const onWheel = (e: WheelEvent) => {
       // A wheel under the entry ring only skips it; the row stays on the
       // slots the ring is landing on.
@@ -206,7 +226,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
         // The last few px of the glide don't hold off the hover.
         else if (Math.abs(owed) > 24) movingUntil = now + 350;
       }
-      const target = activeRef.current === null ? top : 0;
+      const target = activeRef.current === null && !landingRef.current ? top : 0;
       speed += (target - speed) * Math.min(1, dt * SETTLE);
       if (!(press?.moved ?? false)) {
         x -= speed * dt;
@@ -227,6 +247,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     };
     raf = requestAnimationFrame(frame);
     return () => {
+      placeRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
@@ -237,7 +258,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       track.removeEventListener("pointerup", onUp);
       track.removeEventListener("pointercancel", onUp);
     };
-  }, [hold, count]);
+  }, [hold, count, landingRef, placeRef]);
 
   const held: Project | null = active === null ? null : items[active];
 
@@ -287,6 +308,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
               tabIndex={i >= count ? -1 : undefined}
               draggable={false}
               className="block h-full shrink-0"
+              style={i === returning.index && returning.landing ? { visibility: "hidden" } : undefined}
               onFocus={() => hold(i)}
               onBlur={() => hold(null)}
               onClick={(e) => {

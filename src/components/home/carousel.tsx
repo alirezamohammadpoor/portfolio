@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { getImageProps } from "next/image";
 import gsap from "gsap";
@@ -65,7 +65,12 @@ export function useOpenProject() {
  * (Activity) and its effects run again when it is shown. Reduced motion
  * fades only.
  */
-export function useEntrance(rootRef: RefObject<HTMLElement | null>) {
+export function useEntrance(
+  rootRef: RefObject<HTMLElement | null>,
+  /** True while a project flies back into its card: the row stays put
+   *  under the clone instead of fading up. */
+  returningRef?: RefObject<boolean>,
+) {
   const introDone = useIntroState() === "done";
   const played = useRef(false);
   useGSAP(
@@ -73,7 +78,7 @@ export function useEntrance(rootRef: RefObject<HTMLElement | null>) {
       if (!introDone || getIntroState() !== "done" || played.current) return;
       played.current = true;
       const reduce = prefersReducedMotion();
-      const reelLanded = getReelState() !== "off";
+      const reelLanded = getReelState() !== "off" || Boolean(returningRef?.current);
 
       const statement = gsap.utils.toArray<HTMLElement>("[data-statement]");
       if (statement.length) {
@@ -143,6 +148,50 @@ export function useEntrance(rootRef: RefObject<HTMLElement | null>) {
     },
     { scope: rootRef, dependencies: [introDone] },
   );
+}
+
+/**
+ * The way back (RETURN_FLIGHT): the name link on a project page flies the
+ * clip being watched into that project's card here. The carousel calls
+ * `place(k)` once its row is measured: it parks card k where the row starts
+ * (so it lands in the slot the cover had when it was opened from the first
+ * place) and holds the drift; `aim` points the clone at the card. The card
+ * stays hidden under the clone until it has landed, then the row eases back
+ * up to its drift.
+ */
+export function useReturnLanding(projects: PROJECTS_QUERY_RESULT) {
+  const { isTransitioning, returnTo, pageRevealed, id, animateClone, markTargetReady } =
+    usePageTransition();
+  const index =
+    isTransitioning && returnTo ? projects.findIndex((p) => p.slug?.current === returnTo) : -1;
+  const landing = index >= 0 && !pageRevealed;
+  // Read by the row's frame loop and the entrance, which run outside render.
+  const landingRef = useRef(false);
+  useLayoutEffect(() => {
+    landingRef.current = landing;
+  }, [landing]);
+  const placeRef = useRef<((k: number) => HTMLElement | null) | null>(null);
+  useEffect(() => {
+    if (index < 0) return;
+    const aim = (el: HTMLElement | null) => {
+      const r = el?.getBoundingClientRect();
+      if (!r || r.width === 0) return false;
+      animateClone({ top: r.top, left: r.left, width: r.width, height: r.height });
+      return true;
+    };
+    // A frame later: the row's own effect (which provides `place`) runs
+    // after this one, and the route's scroll reset has happened by then.
+    let raf = requestAnimationFrame(() => {
+      const card = placeRef.current?.(index) ?? null;
+      if (!aim(card)) return;
+      // The cover's still or clip is already in the card: nothing to wait for.
+      markTargetReady();
+      raf = requestAnimationFrame(() => aim(card));
+    });
+    return () => cancelAnimationFrame(raf);
+    // One aim per flight (id); the callbacks are stable.
+  }, [index, id, animateClone, markTargetReady]);
+  return { index, landing, landingRef, placeRef };
 }
 
 interface CoverProps {
