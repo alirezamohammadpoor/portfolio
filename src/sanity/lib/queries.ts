@@ -158,6 +158,12 @@ export const PROJECT_BY_SLUG_QUERY = defineQuery(`
       *[_type == "project" && _id != ^._id && (coalesce(order, 1e9) > coalesce(^.order, 1e9) || (coalesce(order, 1e9) == coalesce(^.order, 1e9) && _id > ^._id))] | order(coalesce(order, 1e9) asc, _id asc) [0] { ${NEXT_PROJECT_FIELDS} },
       *[_type == "project" && _id != ^._id] | order(coalesce(order, 1e9) asc, _id asc) [0] { ${NEXT_PROJECT_FIELDS} }
     ),
+    // The mirror of nextProject: the one before in the same order, wrapping
+    // from the first project to the last (the way back past slide 1).
+    "prevProject": coalesce(
+      *[_type == "project" && _id != ^._id && (coalesce(order, 1e9) < coalesce(^.order, 1e9) || (coalesce(order, 1e9) == coalesce(^.order, 1e9) && _id < ^._id))] | order(coalesce(order, 1e9) desc, _id desc) [0] { ${NEXT_PROJECT_FIELDS} },
+      *[_type == "project" && _id != ^._id] | order(coalesce(order, 1e9) desc, _id desc) [0] { ${NEXT_PROJECT_FIELDS} }
+    ),
     "allProjects": *[_type == "project" && defined(slug.current)] | order(coalesce(order, 1e9) asc, _id asc) {
       _id,
       title,

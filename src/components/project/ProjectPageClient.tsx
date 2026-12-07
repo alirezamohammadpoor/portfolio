@@ -22,6 +22,7 @@ import { warmPreviewVideo } from "@/components/project/NextProjectPreview";
 import { DESKTOP_QUERY, useIsDesktop } from "@/hooks/useIsDesktop";
 import ScrollProgress from "@/components/project/ScrollProgress";
 import ProjectTextShell from "@/components/project/ProjectTextShell";
+import { PREV_PROJECT } from "@/lib/prevProject";
 import dynamic from "next/dynamic";
 
 // The chapter page is parked (CHAPTER_PAGE in lib/landing): loaded only if a
@@ -85,6 +86,7 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
   const techRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const prevPreviewRef = useRef<HTMLDivElement>(null);
 
   const nextSlug = nextProject?.slug?.current ?? undefined;
 
@@ -147,6 +149,21 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
       onComplete: swap,
     });
   }, [nextSlug, nextHasChapters, plainRouter, startTransition]);
+
+  // The previous project (PREV_PROJECT): its cover sits left of slide 1 on
+  // the stage and opens in place onto its own slide 1, the stage half of
+  // navigateNext above (the stage's card is centred by its own layout, so
+  // the clone settles onto the next page's card 1 after the swap).
+  const prevSlug = PREV_PROJECT ? (project.prevProject?.slug?.current ?? undefined) : undefined;
+  const navigatePrev = useCallback(() => {
+    if (!prevSlug) return;
+    const href = `/project/${prevSlug}`;
+    const preview = prevPreviewRef.current;
+    warmPreviewVideo(preview);
+    const source = cloneSourceFromElement(preview, { allowLoadingVideo: true });
+    if (source) startTransition({ ...source, inPlace: true });
+    plainRouter.push(href);
+  }, [prevSlug, plainRouter, startTransition]);
 
   // Any project from the switcher: the picked cover is that project's first
   // card, so it morphs in place onto the page it opens, like the next pill.
@@ -280,6 +297,8 @@ function ProjectPageView({ project, nextProject }: ProjectPageClientProps) {
         onFirstReady={onFirstReady}
         previewRef={previewRef}
         onNavigateNext={nextSlug ? navigateNext : undefined}
+        prevPreviewRef={prevPreviewRef}
+        onNavigatePrev={prevSlug && prevSlug !== project.slug?.current ? navigatePrev : undefined}
         onNavigateTo={navigateTo}
         isDesktop={isDesktop}
       />

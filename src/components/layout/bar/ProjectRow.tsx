@@ -33,9 +33,14 @@ function Chevron({ open, className = "" }: { open: boolean; className?: string }
   );
 }
 
-function Arrow() {
+function Arrow({ back = false }: { back?: boolean }) {
   return (
-    <svg aria-hidden viewBox="0 0 16 16" className="relative size-3.5">
+    <svg
+      aria-hidden
+      viewBox="0 0 16 16"
+      className="relative size-3.5"
+      style={back ? { transform: "scaleX(-1)" } : undefined}
+    >
       <path
         d="M3 8h9.5M8.5 4l4 4-4 4"
         fill="none"
@@ -56,18 +61,18 @@ function GoButton({ next }: { next: BarNext }) {
     <button
       type="button"
       onClick={next.go}
-      aria-label={`Open ${next.title}`}
+      aria-label={`Open ${next.back ? "the previous project, " : ""}${next.title}`}
       className={`relative isolate inline-flex h-7 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-tertiary active:scale-[0.94] transition-[scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)]`}
     >
       <span
         aria-hidden
-        className="absolute inset-0 origin-left bg-pistachio"
+        className={`absolute inset-0 bg-pistachio ${next.back ? "origin-right" : "origin-left"}`}
         style={{
           transform: run ? "scaleX(1)" : "scaleX(0)",
           transition: run ? `transform ${next.holdMs}ms linear` : "transform 160ms ease-out",
         }}
       />
-      <Arrow />
+      <Arrow back={next.back} />
     </button>
   );
 }
@@ -100,7 +105,7 @@ export default function ProjectRowLayout({
   /** The next project, while its cover is centred. */
   next?: BarNext | null;
 }) {
-  const label = next ? "Next project" : clipLabel;
+  const label = next ? (next.back ? "Previous project" : "Next project") : clipLabel;
   // The test line opens and folds like the Pebble's rows (320ms, same
   // ease) instead of snapping, and keeps its last name while it folds.
   const [shownLabel, setShownLabel] = useState(label);
