@@ -27,7 +27,7 @@ export default function AboutBody({ about }: { about: NonNullable<BarData["about
         </div>
       )}
       <div className="mt-auto pt-5">
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sub desktop:text-body text-primary">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5">
           {about.linkedinUrl && (
             <NextLink
               href={about.linkedinUrl}

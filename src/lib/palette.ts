@@ -6,7 +6,7 @@
 export const palette = {
   bg: "#f7f7f7",
   primary: "#1a1a1a",
-  secondary: "#8f8f8f",
+  secondary: "#6e6e6e",
   tertiary: "#e2e2e2",
   pistachio: "#bedcaa",
 } as const;
