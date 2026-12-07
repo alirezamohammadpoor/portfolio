@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { usePathname } from "next/navigation";
 import { Link } from "@/lib/viewTransitions";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { isPlainLeftClick } from "@/lib/clicks";
@@ -22,16 +23,29 @@ export default function WorkPanel({
   bar,
   scrollRef,
   onOpenProject,
+  onOpenCurrent,
   onMounted,
 }: {
   bar: BarData;
   scrollRef: RefObject<HTMLDivElement | null>;
   /** Takes over opening a project from the preview (the flight into card 1); true when it did. */
   onOpenProject?: (href: string, preview: HTMLElement | null) => boolean;
+  /** A row (or the preview) for the page already on screen: nothing to open. */
+  onOpenCurrent?: () => void;
   /** Mounted (its chunk loads on demand): scrollRef is set from here on. */
   onMounted?: () => void;
 }) {
   const previewRef = useRef<HTMLDivElement>(null);
+  // Opening the page that is already up would push its own URL: Next keeps
+  // the mounted page, nothing lands the flight and the clone hangs over the
+  // stage until the transition's watchdog drops it. The bar handles it.
+  const pathname = usePathname();
+  const openCurrent = (href: string | undefined, e: MouseEvent) => {
+    if (!onOpenCurrent || href !== pathname || !isPlainLeftClick(e)) return false;
+    e.preventDefault();
+    onOpenCurrent();
+    return true;
+  };
   useEffect(() => {
     onMounted?.();
   }, [onMounted]);
@@ -92,6 +106,7 @@ export default function WorkPanel({
         tabIndex={-1}
         aria-label={lead?.title}
         onClick={(e) => {
+          if (openCurrent(lead?.href, e)) return;
           if (
             lead?.kind === "project" &&
             isPlainLeftClick(e) &&
@@ -172,6 +187,7 @@ export default function WorkPanel({
             setActive(i);
             return;
           }
+          if (openCurrent(r.href, e)) return;
           if (
             r.kind === "project" &&
             i === active &&

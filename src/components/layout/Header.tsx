@@ -160,6 +160,12 @@ export default function Header({ bar }: { bar: BarData }) {
     setStarted({ mode: workOpen, id: transitionId + 1 });
     return true;
   };
+  // The project already on screen: the panel closes and the stage goes back
+  // to card 1, the cover the preview showed (a post just closes the panel).
+  const openCurrent = () => {
+    close();
+    barProject?.toStart();
+  };
   // shrink: the list and text fade (120ms), then the window folds while the
   // video is still flying. fade: the capsule is out of sight by then, so it
   // closes underneath. hold: stays open until the page is up.
@@ -360,6 +366,7 @@ export default function Header({ bar }: { bar: BarData }) {
                       bar={bar}
                       scrollRef={scrollRef}
                       onOpenProject={openProject}
+                      onOpenCurrent={openCurrent}
                       onMounted={onWorkMounted}
                     />
                   ) : showing === "details" ? (

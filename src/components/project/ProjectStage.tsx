@@ -604,9 +604,17 @@ export default function ProjectStage({
     posRef.current = target;
     goTo(target, instant);
   };
+  // Work → the project already on screen: there is no page to fly to, so
+  // the stage glides back to its first card, the cover the preview showed.
+  const goToRef = useRef(goTo);
   useLayoutEffect(() => {
     stepRef.current = step;
+    goToRef.current = goTo;
   });
+  const toStart = useCallback(() => {
+    posRef.current = 0;
+    goToRef.current(0);
+  }, []);
 
   // Shown again (browser back from the next project: this page stayed
   // mounted hidden, parked on the next project's card). Come back on the last
@@ -772,6 +780,7 @@ export default function ProjectStage({
       toggleDetails,
       closeDetails,
       details: <ProjectDetailsText project={project} compact />,
+      toStart,
       next:
         atPreview && hasPreview && onNavigateNext
           ? {
@@ -798,6 +807,7 @@ export default function ProjectStage({
     atPreview,
     hasPreview,
     onNavigateNext,
+    toStart,
     nextProject?.title,
     scrolling,
     covered,
