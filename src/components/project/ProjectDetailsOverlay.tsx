@@ -155,11 +155,12 @@ export function ProjectDetailsText({
  * 12-07): the case study, the site, its password right after the site it
  * unlocks, then the code.
  */
-/** The stack under a grey "Built with" eyebrow, both at 12 px on every
- *  screen (Ali, 12-07, option A on the Figma page "Tech stack · 12-07"). */
+/** The stack under a grey "Built with" eyebrow, 12 px on phone and 14 px on
+ *  laptop, the same as the links (Ali, 12-07, option A on the Figma page
+ *  "Tech stack · 12-07"). */
 function TechStack({ stack, className = "" }: { stack: string[]; className?: string }) {
   return (
-    <div className={`text-sub ${className}`}>
+    <div className={`text-sub desktop:text-[14px] desktop:leading-5 ${className}`}>
       <p className="text-secondary">Built with</p>
       <p className="mt-1 text-primary">{stack.join(", ")}</p>
     </div>
@@ -208,7 +209,7 @@ function DetailsLinks({ project }: { project: Project }) {
   );
 
   return (
-    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-body">
+    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5">
       {caseStudy}
       {rest}
     </div>
