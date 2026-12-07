@@ -17,8 +17,25 @@ export const LOOKS = [
   { id: "address", name: "1b Address" },
   { id: "letters", name: "1c Letters" },
   { id: "beside", name: "1d Beside" },
-  { id: "toast", name: "Toast" },
+  { id: "toast", name: "Toast frost" },
+  { id: "toast-pistachio", name: "Pistachio" },
+  { id: "toast-soft", name: "Pistachio frost" },
+  { id: "toast-dot", name: "Dot" },
+  { id: "toast-ink", name: "Ink" },
 ] as const;
+
+/** Toast looks (Ali, 12-07: "play with toast, colour, pistachio?"). */
+const TOASTS: Record<string, { box: string; sub: string; dot?: boolean }> = {
+  toast: { box: "frost-strong text-primary", sub: "text-primary" },
+  // Solid pistachio, the colour of the A/B replay button and the clip meter.
+  "toast-pistachio": { box: "bg-pistachio text-primary", sub: "text-primary" },
+  // The soft frost token: pistachio at 65% over a 20px blur.
+  "toast-soft": { box: "frost-soft text-primary", sub: "text-primary" },
+  // Grey frost, with a pistachio dot as the only colour.
+  "toast-dot": { box: "frost-strong text-primary", sub: "text-primary", dot: true },
+  // Black capsule, pistachio word, the address in grey.
+  "toast-ink": { box: "bg-primary text-pistachio", sub: "text-white" },
+};
 export type Look = (typeof LOOKS)[number]["id"];
 
 const EVENT = "copy-look";
@@ -113,7 +130,7 @@ export function CopyLook({ look, value, label, className = "", inline = false }:
   const [top, setTop] = useState(0);
   const onClick = () => {
     write(value);
-    if (look === "toast") {
+    if (look.startsWith("toast")) {
       const bar = document.querySelector<HTMLElement>("[data-site-bar]");
       setTop((bar?.getBoundingClientRect().bottom ?? 80) + 12);
     }
@@ -231,6 +248,7 @@ export function CopyLook({ look, value, label, className = "", inline = false }:
   }
 
   // toast
+  const tone = TOASTS[look] ?? TOASTS.toast;
   return (
     <>
       <button {...base} className={btn}>
@@ -243,7 +261,7 @@ export function CopyLook({ look, value, label, className = "", inline = false }:
           style={{ top }}
         >
           <div
-            className={`frost-strong flex h-10 items-center gap-2 rounded-full px-5 text-sub whitespace-nowrap text-primary desktop:text-body ${SHADOW} motion-reduce:!translate-y-0 motion-reduce:!scale-100`}
+            className={`${tone.box} flex h-10 items-center gap-2 rounded-full px-5 text-sub whitespace-nowrap desktop:text-body ${SHADOW} motion-reduce:!translate-y-0 motion-reduce:!scale-100`}
             style={{
               opacity: copied ? 1 : 0,
               translate: copied ? "0 0" : "0 -10px",
@@ -253,7 +271,8 @@ export function CopyLook({ look, value, label, className = "", inline = false }:
           >
             {copied && (
               <>
-                Email copied<span className="text-secondary">{value}</span>
+                {tone.dot && <span aria-hidden className="size-2 rounded-full bg-pistachio" />}
+                Email copied<span className={tone.sub}>{value}</span>
               </>
             )}
           </div>
