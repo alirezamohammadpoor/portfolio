@@ -114,9 +114,16 @@ export default function ProjectRowLayout({
   };
 
   return (
-    <div className="mx-auto w-full desktop:max-w-[30rem]">
-      <div className="mx-4 h-px bg-black/[0.08]" />
-      <div className="flex items-center gap-3 py-2.5 pr-3 pl-5">
+    // Details open (Ali, 12-07): the row widens with the panel so the title
+    // starts on the same line as the text under it, instead of sitting in a
+    // narrower column of its own.
+    <div
+      className={`mx-auto w-full motion-safe:transition-[max-width] motion-safe:duration-[320ms] motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] ${detailsOpen ? "desktop:max-w-full" : "desktop:max-w-[30rem]"}`}
+    >
+      <div className={`h-px bg-black/[0.08] ${detailsOpen ? "mx-[var(--grid-margin)]" : "mx-4"}`} />
+      <div
+        className={`flex items-center gap-3 py-2.5 pr-3 ${detailsOpen ? "pl-[var(--grid-margin)]" : "pl-5"}`}
+      >
         <button
           {...(next ? { type: "button" as const, onClick: next.go } : toggle)}
           className={`flex min-w-0 flex-1 items-center text-left ${PRESS}`}

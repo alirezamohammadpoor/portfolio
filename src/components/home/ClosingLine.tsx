@@ -1,4 +1,5 @@
 import type { ABOUT_QUERY_RESULT } from "@/sanity/types";
+import CopyButton from "@/components/CopyButton";
 
 export type Contact = Pick<NonNullable<ABOUT_QUERY_RESULT>, "email" | "linkedinUrl" | "githubUrl">;
 
@@ -11,10 +12,15 @@ export function ClosingLine({ contact }: { contact: Contact }) {
   // The journal's link style: a hairline under the word and a pistachio
   // sweep behind it on hover.
   const link = "link-highlight border-b border-primary";
+  // "email" copies the address (Ali, 12-07): the toast under the bar shows
+  // what was copied, which a mailto link can't promise on every device.
   const email = contact.email ? (
-    <a href={`mailto:${contact.email}`} className={link}>
-      email
-    </a>
+    <CopyButton
+      value={contact.email}
+      label="email"
+      toast="Email copied"
+      className={`${link} cursor-pointer`}
+    />
   ) : null;
   const profiles = [
     contact.linkedinUrl ? (

@@ -463,7 +463,7 @@ export default function ProjectChapters({
                 </Link>
               )}
               {project.sitePassword && (
-                <CopyButton value={project.sitePassword} label="Password" className="link-underline text-sub text-primary cursor-pointer" />
+                <CopyButton value={project.sitePassword} label="Password" toast="Password copied" className="link-underline text-sub text-primary cursor-pointer" />
               )}
             </div>
           </div>

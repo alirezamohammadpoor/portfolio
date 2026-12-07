@@ -14,11 +14,7 @@ const LINK = "w-fit hover:opacity-60";
  * column in a panel drawn in to it, the bio's first sentence set as a
  * heading over smaller paragraphs.
  */
-export default function AboutBody({
-  about,
-}: {
-  about: NonNullable<BarData["about"]>;
-}) {
+export default function AboutBody({ about }: { about: NonNullable<BarData["about"]> }) {
   const { lead, body } = splitLead(about.bio);
   return (
     // The window is Work's height (fixed), so About fills it: the links sit
@@ -31,7 +27,7 @@ export default function AboutBody({
         </div>
       )}
       <div className="mt-auto pt-5">
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sub desktop:text-body text-primary">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5">
           {about.linkedinUrl && (
             <NextLink
               href={about.linkedinUrl}
@@ -39,7 +35,7 @@ export default function AboutBody({
               rel="noopener noreferrer"
               className={LINK}
             >
-              LinkedIn ↗<span className="sr-only"> (opens in a new tab)</span>
+              LinkedIn<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
           {about.githubUrl && (
@@ -49,13 +45,14 @@ export default function AboutBody({
               rel="noopener noreferrer"
               className={LINK}
             >
-              GitHub ↗<span className="sr-only"> (opens in a new tab)</span>
+              GitHub<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
           {about.email && (
             <CopyButton
               value={about.email}
               label="Copy my email"
+              toast="Email copied"
               className={`${LINK} cursor-pointer text-left`}
             />
           )}

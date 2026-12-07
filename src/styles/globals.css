@@ -8,7 +8,7 @@
 
   --color-bg: #f7f7f7;
   --color-primary: #1a1a1a;
-  --color-secondary: #8f8f8f;
+  --color-secondary: #6e6e6e;
   --color-tertiary: #e2e2e2;
   --color-pistachio: #bedcaa;
   --color-lightpistachio: #d8eacc;
@@ -347,3 +347,4 @@
 @media (prefers-reduced-motion: reduce) {
   .work-layer, .work-line { animation: none !important; }
 }
+

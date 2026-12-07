@@ -8,7 +8,7 @@ import { PortableText } from "next-sanity";
 import type { PROJECT_BY_SLUG_QUERY_RESULT } from "@/sanity/types";
 import { portableTextComponents } from "@/components/portableText/components";
 import { EASE_OUT_CSS } from "@/lib/motion";
-import CopyButton from "@/components/CopyButton";
+import CopyButton, { CopyThenOpenLink } from "@/components/CopyButton";
 import { useModalFocus } from "@/hooks/useModalFocus";
 
 type Project = NonNullable<PROJECT_BY_SLUG_QUERY_RESULT>;
@@ -69,15 +69,19 @@ export default function ProjectDetailsOverlay({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-      <div
-        className="mx-auto flex min-h-full max-w-[44rem] flex-col px-margin pt-20 pb-28 desktop:pt-24"
-        style={{ transform: open || reduceMotion ? "none" : "translateY(8px)", opacity: open ? 1 : 0, transition: lift }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        <ProjectDetailsText project={project} />
-      </div>
+        <div
+          className="mx-auto flex min-h-full max-w-[44rem] flex-col px-margin pt-20 pb-28 desktop:pt-24"
+          style={{
+            transform: open || reduceMotion ? "none" : "translateY(8px)",
+            opacity: open ? 1 : 0,
+            transition: lift,
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <ProjectDetailsText project={project} />
+        </div>
       </div>
       <button
         ref={closeRef}
@@ -97,7 +101,13 @@ export default function ProjectDetailsOverlay({
  * stack and the links. Shared by the overlay and by the capsule bar, which
  * opens the details inside itself in the /lab/project directions.
  */
-export function ProjectDetailsText({ project, compact = false }: { project: Project; compact?: boolean }) {
+export function ProjectDetailsText({
+  project,
+  compact = false,
+}: {
+  project: Project;
+  compact?: boolean;
+}) {
   const description =
     Array.isArray(project.fullDescription) && project.fullDescription.length > 0
       ? (project.fullDescription as PortableTextBlock[])
@@ -105,14 +115,18 @@ export function ProjectDetailsText({ project, compact = false }: { project: Proj
   if (compact) {
     return (
       <div className="px-margin pb-6 desktop:pb-8">
-        {project.shortDescription && <p className="text-lead text-primary">{project.shortDescription}</p>}
+        {/* The short line already sits on the home card (and in link
+            previews), so it only stands in when there is no long text. */}
+        {!description && project.shortDescription && (
+          <p className="text-lead text-primary">{project.shortDescription}</p>
+        )}
         {description && (
-          <div className="mt-3 text-sub text-primary desktop:text-body [&_p+p]:mt-3">
+          <div className="text-sub text-primary desktop:text-body [&_p+p]:mt-3">
             <PortableText value={description} components={portableTextComponents} />
           </div>
         )}
         {project.techStack && project.techStack.length > 0 && (
-          <p className="mt-3 text-sub text-secondary">{project.techStack.join(", ")}</p>
+          <TechStack stack={project.techStack} className="mt-5 desktop:mt-6" />
         )}
         <DetailsLinks project={project} />
       </div>
@@ -120,38 +134,86 @@ export function ProjectDetailsText({ project, compact = false }: { project: Proj
   }
   return (
     <>
-      {project.shortDescription && (
-        <p className="text-h3 text-primary desktop:text-h2 desktop:text-center">{project.shortDescription}</p>
+      {!description && project.shortDescription && (
+        <p className="text-h3 text-primary desktop:text-h2 desktop:text-center">
+          {project.shortDescription}
+        </p>
       )}
       {description && (
-        <div className="mt-6 text-sub text-primary desktop:mt-10 desktop:text-lead [&_p+p]:mt-4">
+        <div className="text-sub text-primary desktop:text-lead [&_p+p]:mt-4">
           <PortableText value={description} components={portableTextComponents} />
         </div>
       )}
       {project.techStack && project.techStack.length > 0 && (
-        <p className="mt-6 text-sub desktop:text-body text-secondary">{project.techStack.join(", ")}</p>
+        <TechStack stack={project.techStack} className="mt-6 desktop:mt-10" />
       )}
       <DetailsLinks project={project} />
     </>
   );
 }
 
-function DetailsLinks({ project }: { project: Project }) {
+/** The stack under a grey "Built with" eyebrow, 12 px on phone and 14 px on
+ *  laptop, the same as the links (Ali, 12-07, option A on the Figma page
+ *  "Tech stack · 12-07"). */
+function TechStack({ stack, className = "" }: { stack: string[]; className?: string }) {
   return (
-    <div className="mt-6 flex flex-col gap-1 text-sub desktop:text-body text-primary">
-      {project.caseStudy?.slug?.current && (
-        <Link href={`/journal/${project.caseStudy.slug.current}`} className="w-fit hover:opacity-60">
-          Read the case study →
-        </Link>
-      )}
-      {project.siteUrl && (
-        <NextLink href={project.siteUrl} target="_blank" rel="noopener noreferrer" className="w-fit hover:opacity-60">
-          Visit the site ↗<span className="sr-only"> (opens in a new tab)</span>
+    <div className={`text-sub desktop:text-[14px] desktop:leading-5 ${className}`}>
+      <p className="text-secondary">Built with</p>
+      <p className="mt-1 text-primary">{stack.join(", ")}</p>
+    </div>
+  );
+}
+
+/**
+ * The project's links, short, in one row like the About panel's foot (Ali,
+ * 12-07): the case study, the site, its password right after the site it
+ * unlocks, then the code.
+ */
+function DetailsLinks({ project }: { project: Project }) {
+  const link = "w-fit hover:opacity-60";
+  const caseStudy = project.caseStudy?.slug?.current ? (
+    <Link href={`/journal/${project.caseStudy.slug.current}`} className={link}>
+      Read the case study
+    </Link>
+  ) : null;
+  const rest = (
+    <>
+      {/* With a password, Visit the site copies it, shows the toast, then
+          opens the site; a password alone stays a copy button. */}
+      {project.siteUrl && project.sitePassword ? (
+        <CopyThenOpenLink
+          href={project.siteUrl}
+          value={project.sitePassword}
+          toast="Password copied"
+          className={link}
+        >
+          Visit the site
+          <span className="sr-only"> (copies the password, opens in a new tab)</span>
+        </CopyThenOpenLink>
+      ) : project.siteUrl ? (
+        <NextLink href={project.siteUrl} target="_blank" rel="noopener noreferrer" className={link}>
+          Visit the site<span className="sr-only"> (opens in a new tab)</span>
+        </NextLink>
+      ) : project.sitePassword ? (
+        <CopyButton
+          value={project.sitePassword}
+          label="Password"
+          toast="Password copied"
+          className={`${link} cursor-pointer text-left`}
+        />
+      ) : null}
+      {project.repoUrl && (
+        <NextLink href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={link}>
+          GitHub<span className="sr-only"> (opens in a new tab)</span>
         </NextLink>
       )}
-      {project.sitePassword && (
-        <CopyButton value={project.sitePassword} label="Copy the site password" className="w-fit cursor-pointer text-left hover:opacity-60" />
-      )}
+    </>
+  );
+
+  return (
+    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5">
+      {caseStudy}
+      {rest}
     </div>
   );
 }
