@@ -292,10 +292,10 @@ export default function CopyLab({ email }: { email: string }) {
             I&apos;m Ali, a frontend developer based in Stockholm.
           </p>
           <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-primary">
-            <a className={LINK} href="#">
+            <a className={LINK} href="https://github.com/alirezamohammadpoor">
               LinkedIn
             </a>
-            <a className={LINK} href="#">
+            <a className={LINK} href="https://github.com/alirezamohammadpoor">
               GitHub
             </a>
             {v === "today" && <TodayCopy email={email} />}
