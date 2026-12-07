@@ -3,6 +3,7 @@
 import NextLink from "next/link";
 import { PortableText } from "next-sanity";
 import CopyButton from "@/components/CopyButton";
+import BarToastCopy, { useCopyLook } from "@/components/lab/copy/BarToastCopy";
 import { splitLead } from "@/lib/aboutLead";
 import type { BarData } from "@/sanity/lib/bar";
 
@@ -14,12 +15,9 @@ const LINK = "w-fit hover:opacity-60";
  * column in a panel drawn in to it, the bio's first sentence set as a
  * heading over smaller paragraphs.
  */
-export default function AboutBody({
-  about,
-}: {
-  about: NonNullable<BarData["about"]>;
-}) {
+export default function AboutBody({ about }: { about: NonNullable<BarData["about"]> }) {
   const { lead, body } = splitLead(about.bio);
+  const look = useCopyLook();
   return (
     // The window is Work's height (fixed), so About fills it: the links sit
     // at its foot.
@@ -52,7 +50,14 @@ export default function AboutBody({
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </NextLink>
           )}
-          {about.email && (
+          {about.email && look === "toast" && (
+            <BarToastCopy
+              value={about.email}
+              label="Copy my email"
+              className={`${LINK} cursor-pointer text-left`}
+            />
+          )}
+          {about.email && look !== "toast" && (
             <CopyButton
               value={about.email}
               label="Copy my email"
