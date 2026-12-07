@@ -1586,6 +1586,8 @@ export default function ProjectStage({
           goTo(i);
         }}
         onNavigateNext={nextSlug ? onNavigateNext : undefined}
+        prevProject={hasPrevProject ? prevProject : undefined}
+        onNavigatePrev={hasPrevProject ? onNavigatePrev : undefined}
       />
 
       {(chrome === "pill" || chrome === "overlay") && (

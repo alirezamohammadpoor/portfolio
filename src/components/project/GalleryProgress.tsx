@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import type { PROJECT_BY_SLUG_QUERY_RESULT } from "@/sanity/types";
 import { imageUrl, fileUrl } from "@/sanity/lib/image";
@@ -22,6 +23,9 @@ type Props = {
   reduceMotion: boolean;
   onSelect: (i: number) => void;
   onNavigateNext?: () => void;
+  /** The previous project (PREV_PROJECT): its cover leads the row. */
+  prevProject?: NextProject;
+  onNavigatePrev?: () => void;
   /** Opens every project (ProjectSwitcher): the round button leading the row. */
   onOpenIndex?: () => void;
   indexOpen?: boolean;
@@ -36,6 +40,22 @@ type Props = {
  */
 export default function GalleryProgress(props: Props) {
   return <Filmstrip {...props} />;
+}
+
+/**
+ * Prototype switch (12-07): ?ends=gap (A, default) or ?ends=line (C) on any
+ * page, kept for the tab in sessionStorage so it survives client navigation.
+ */
+type Ends = "gap" | "line";
+function readEnds(): Ends {
+  if (typeof window === "undefined") return "gap";
+  const q = new URLSearchParams(window.location.search).get("ends");
+  if (q === "gap" || q === "line") sessionStorage.setItem("pf-ends", q);
+  return sessionStorage.getItem("pf-ends") === "line" ? "line" : "gap";
+}
+const subscribeEnds = () => () => {};
+function useEnds(): Ends {
+  return useSyncExternalStore(subscribeEnds, readEnds, () => "gap");
 }
 
 export function thumbSrc(item: GalleryItem): { image?: string; video?: string } {
@@ -86,21 +106,41 @@ function Filmstrip({
   reduceMotion,
   onSelect,
   onNavigateNext,
+  prevProject,
+  onNavigatePrev,
   onOpenIndex,
   indexOpen,
 }: Props) {
   const next = nextProject?.firstMedia as GalleryItem | null | undefined;
   const nextSrc = next ? thumbSrc(next) : {};
   const hasNext = Boolean(nextProject?.slug?.current && onNavigateNext);
+  const prev = prevProject?.firstMedia as GalleryItem | null | undefined;
+  const prevSrc = prev ? thumbSrc(prev) : {};
+  const hasPrev = Boolean(prevProject?.slug?.current && onNavigatePrev);
+  const ends = useEnds();
+  // What sets the other projects apart from this one's clips: a gap (A) or
+  // a hairline (C), Figma "Previous project in the filmstrip · 12-07".
+  const endGap = (side: "l" | "r") =>
+    ends === "line" ? (
+      <span
+        aria-hidden
+        className="h-[18px] w-px shrink-0 bg-black/[0.18] desktop:h-6"
+        style={{ margin: side === "l" ? "0 2px 0 4px" : "0 4px 0 2px" }}
+      />
+    ) : null;
+  const endMargin = ends === "line" ? "" : "desktop:ml-3 ml-2";
   const ease = `200ms ${EASE_OUT_CSS}`;
   // Thumb size: 56×35 on laptop. On a phone 40×25 at most, smaller when the
   // row would run past the page margins (every thumb plus the next cover,
   // 6 px gaps and the 8 px before the cover, and the index button with
   // its 8 px when there is one).
-  const shown = (gallery.length > 1 ? gallery.length : 0) + (hasNext ? 1 : 0);
+  const shown = (gallery.length > 1 ? gallery.length : 0) + (hasNext ? 1 : 0) + (hasPrev ? 1 : 0);
+  // Room each end takes beside the 6 px gap: 8 px of gap, or the hairline
+  // with its 6 px of margin and the next 6 px gap (about 13 px).
+  const endRoom = ends === "line" ? 13 : 8;
   const thumbW = isDesktop
     ? "56px"
-    : `min(40px, calc((100vw - 2 * var(--grid-margin) - ${hasNext ? 8 : 0}px - ${onOpenIndex ? 44 : 0}px - ${Math.max(0, shown - 1) * 6}px) / ${Math.max(1, shown)}))`;
+    : `min(40px, calc((100vw - 2 * var(--grid-margin) - ${(hasNext ? endRoom : 0) + (hasPrev ? endRoom : 0)}px - ${onOpenIndex ? 44 : 0}px - ${Math.max(0, shown - 1) * 6}px) / ${Math.max(1, shown)}))`;
   const thumbBox = { width: thumbW, aspectRatio: "56 / 35" };
   // With the next project's cover centred the strip steps aside: the
   // Pebble names that project and carries the way there (Ali picked C,
@@ -133,6 +173,24 @@ function Filmstrip({
               <GridIcon />
             </button>
           )}
+          {hasPrev && (
+            <>
+              <button
+                type="button"
+                onClick={onNavigatePrev}
+                aria-label={`Previous project: ${prevProject?.title}`}
+                className={`relative shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] ${ends === "line" ? "" : "mr-2 desktop:mr-3"}`}
+                style={{
+                  ...thumbBox,
+                  opacity: 0.6,
+                  transition: reduceMotion ? "none" : `opacity ${ease}`,
+                }}
+              >
+                <Thumb src={prevSrc} label="" />
+              </button>
+              {endGap("l")}
+            </>
+          )}
           {gallery.length > 1 &&
             gallery.map((item, i) => (
               <button
@@ -154,12 +212,13 @@ function Filmstrip({
                 <Thumb src={thumbSrc(item)} label="" />
               </button>
             ))}
+          {hasNext && endGap("r")}
           {hasNext && (
             <button
               type="button"
               onClick={onNavigateNext}
               aria-label={`Next project: ${nextProject?.title}`}
-              className="relative ml-2 shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] desktop:ml-3"
+              className={`relative shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] ${endMargin}`}
               style={{
                 ...thumbBox,
                 opacity: onEnd ? 1 : 0.6,
