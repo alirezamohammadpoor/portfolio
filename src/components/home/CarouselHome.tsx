@@ -68,6 +68,9 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     const top = reduced ? 0 : DRIFT;
     let glideOn = !reduced && getReelState() === "off";
     let x = 0;
+    // Wheel distance the row still has to cover: it eases in over the next
+    // frames instead of jumping (reduced motion: at once).
+    let owed = 0;
     let speed = top;
     let last = performance.now();
     const start = last;
@@ -104,6 +107,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       if (track.parentElement) track.parentElement.scrollLeft = 0;
       glideOn = false;
       speed = 0;
+      owed = 0;
       x = -(lefts[k] - lefts[0]);
       shiftNow = x;
       track.style.transform = `translate3d(${x}px,0,0)`;
@@ -149,7 +153,8 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       if (reel === "waiting" || reel === "playing") return;
       const unit = e.deltaMode === 1 ? 16 : 1;
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      x -= d * unit;
+      if (reduced) x -= d * unit;
+      else owed -= d * unit;
       fling = 0;
       movingUntil = performance.now() + 350;
     };
@@ -211,6 +216,16 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       } else if (activeRef.current !== null && !track.contains(document.activeElement)) hold(null);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      // The row takes a share of what the wheel owes it each frame, at the
+      // flick's friction, so a wheel and a flick come to rest the same way.
+      if (owed !== 0) {
+        const step = owed * (1 - Math.exp(-FRICTION * dt));
+        x += step;
+        owed -= step;
+        if (Math.abs(owed) < 0.5) owed = 0;
+        // The last few px of the glide don't hold off the hover.
+        else if (Math.abs(owed) > 24) movingUntil = now + 350;
+      }
       const target = activeRef.current === null && !landingRef.current ? top : 0;
       speed += (target - speed) * Math.min(1, dt * SETTLE);
       if (!(press?.moved ?? false)) {
