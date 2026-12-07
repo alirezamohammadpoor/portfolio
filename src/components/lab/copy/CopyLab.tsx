@@ -5,24 +5,39 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EASE_OUT_CSS } from "@/lib/motion";
 
-type Variant = "today" | "swap" | "toast" | "ring";
+type Variant = "today" | "swap" | "address" | "letters" | "beside" | "toast" | "ring";
 
 const VARIANTS: { id: Variant; name: string; note: string }[] = [
   { id: "today", name: "Today", note: "Pistachio pill, uppercase tooltip above." },
   {
     id: "swap",
-    name: "Text swap",
-    note: "Hover shows the address in place of the label. Click: Copied, in the bar's type.",
+    name: "1a Swap",
+    note: "Hover rolls the label to the address. Click rolls it to Copied.",
+  },
+  {
+    id: "address",
+    name: "1b Address",
+    note: "The address is the link. Click rolls it to Copied, then back. Nothing on hover but the dim.",
+  },
+  {
+    id: "letters",
+    name: "1c Letters",
+    note: "Cop stays put; the rest of Copy my email rolls away letter by letter and ied rolls in.",
+  },
+  {
+    id: "beside",
+    name: "1d Beside",
+    note: "The label stays. Hover: the address fades in grey after it. Click: the grey address rolls to Copied.",
   },
   {
     id: "toast",
-    name: "Pebble toast",
-    note: "A small frost capsule, the bar's shadow, rises under the bar: Email copied.",
+    name: "Toast",
+    note: "Saved for later notifications: a frost capsule under the bar.",
   },
   {
     id: "ring",
-    name: "Saturn ring",
-    note: "The 26.7° ring with its gap draws around the label, then tightens into a pill that reads Copied.",
+    name: "Ring",
+    note: "The 26.7° ring draws around the label, then tightens into a Copied pill.",
   },
 ];
 
@@ -324,6 +339,122 @@ function RingCopy({ email }: { email: string }) {
   );
 }
 
+/** 1b: the address is the label; a click rolls it to Copied. */
+function AddressCopy({ email }: { email: string }) {
+  const [copied, flash] = useFlag(1600);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        copy(email);
+        flash();
+      }}
+      aria-label={`Copy ${email}`}
+      className={`${copied ? "" : LINK} cursor-pointer text-left text-primary`}
+    >
+      <Roll a={email} b="Copied" showB={copied} />
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Email copied" : ""}
+      </span>
+    </button>
+  );
+}
+
+/** 1c: the letters both words share stay; the rest roll one by one. */
+function LettersCopy({ email }: { email: string }) {
+  const [copied, flash] = useFlag(1600);
+  const from = "Copy my email";
+  const to = "Copied";
+  let n = 0;
+  while (n < to.length && from[n] === to[n]) n++;
+  const stem = from.slice(0, n);
+  const out = [...from.slice(n)];
+  const inn = [...to.slice(n)];
+  const step = 22;
+  const char = (c: string, k: number, shown: boolean, dir: 1 | -1) => (
+    <span
+      key={k}
+      className="inline-block whitespace-pre motion-reduce:!translate-y-0"
+      style={{
+        opacity: shown ? 1 : 0,
+        translate: shown ? "0 0" : `0 ${dir * 70}%`,
+        transition: `opacity 200ms ${EASE_OUT_CSS} ${k * step}ms, translate 260ms ${EASE_OUT_CSS} ${k * step}ms`,
+      }}
+    >
+      {c}
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        copy(email);
+        flash();
+      }}
+      aria-label="Copy my email"
+      className={`${copied ? "" : LINK} cursor-pointer text-left text-primary`}
+    >
+      <span aria-hidden className="inline-flex overflow-hidden">
+        <span className="whitespace-pre">{stem}</span>
+        <span className="inline-grid">
+          <span className="col-start-1 row-start-1">
+            {out.map((c, k) => char(c, k, !copied, -1))}
+          </span>
+          <span className="col-start-1 row-start-1">
+            {inn.map((c, k) => char(c, k + 2, copied, 1))}
+          </span>
+        </span>
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Email copied" : ""}
+      </span>
+    </button>
+  );
+}
+
+/** 1d: the label stays. Hover shows the address in grey after it; a click
+ * rolls the grey address to Copied. Phones (no hover) see only Copied. */
+function BesideCopy({ email }: { email: string }) {
+  const [hover, setHover] = useState(false);
+  const [copied, flash] = useFlag(1800);
+  const show = hover || copied;
+  return (
+    <button
+      type="button"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onClick={() => {
+        copy(email);
+        flash();
+      }}
+      aria-label="Copy my email"
+      className="inline-flex cursor-pointer items-baseline gap-2 text-left text-primary"
+    >
+      <span className={copied ? "" : "transition-opacity duration-150 hover:opacity-60"}>
+        Copy my email
+      </span>
+      <span
+        aria-hidden
+        className="text-secondary motion-reduce:!translate-x-0"
+        style={{
+          opacity: show ? 1 : 0,
+          translate: show ? "0 0" : "-6px 0",
+          transition: `opacity 200ms ${EASE_OUT_CSS}, translate 260ms ${EASE_OUT_CSS}`,
+        }}
+      >
+        <Roll
+          a={<span className="hidden desktop:inline">{email}</span>}
+          b="Copied"
+          showB={copied}
+        />
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Email copied" : ""}
+      </span>
+    </button>
+  );
+}
+
 function TodayCopy({ email }: { email: string }) {
   const [hover, setHover] = useState(false);
   const [copied, flash] = useFlag(1800);
@@ -392,6 +523,9 @@ export default function CopyLab({ email }: { email: string }) {
             </a>
             {v === "today" && <TodayCopy email={email} />}
             {v === "swap" && <SwapCopy email={email} />}
+            {v === "address" && <AddressCopy email={email} />}
+            {v === "letters" && <LettersCopy email={email} />}
+            {v === "beside" && <BesideCopy email={email} />}
             {v === "toast" && <ToastCopy email={email} anchor={panel} />}
             {v === "ring" && <RingCopy email={email} />}
           </div>
@@ -402,7 +536,7 @@ export default function CopyLab({ email }: { email: string }) {
         {note}
       </p>
 
-      <nav className="fixed bottom-6 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-white/90 p-1 text-sub shadow-lg desktop:text-body">
+      <nav className="fixed bottom-6 left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full bg-white/90 p-1 text-sub shadow-lg desktop:text-body">
         {VARIANTS.map((x, i) => (
           <button
             key={x.id}
@@ -410,7 +544,7 @@ export default function CopyLab({ email }: { email: string }) {
             onClick={() => pick(x.id)}
             className={`cursor-pointer rounded-full px-3 py-1.5 whitespace-nowrap ${v === x.id ? "bg-black text-white" : "text-primary"}`}
           >
-            {i}. {x.name}
+            {x.name}
           </button>
         ))}
       </nav>
