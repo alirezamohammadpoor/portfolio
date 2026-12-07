@@ -10,6 +10,7 @@ import {
   href,
   useEntrance,
   useOpenProject,
+  useReturnLanding,
   type Project,
   type CarouselProps,
 } from "./carousel";
@@ -39,7 +40,9 @@ const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
  * starts to drift.
  */
 export default function CarouselHome({ projects, contact, intro, rootRef }: CarouselProps) {
-  useEntrance(rootRef);
+  const returning = useReturnLanding(projects);
+  const { landingRef, placeRef } = returning;
+  useEntrance(rootRef, landingRef);
   const open = useOpenProject();
   const count = projects.length;
   // The recordings run flush and touching, down to the bottom edge (Ali
@@ -63,8 +66,11 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     if (!track) return;
     const reduced = prefersReducedMotion();
     const top = reduced ? 0 : DRIFT;
-    const glideOn = !reduced && getReelState() === "off";
+    let glideOn = !reduced && getReelState() === "off";
     let x = 0;
+    // Wheel distance the row still has to cover: it eases in over the next
+    // frames instead of jumping (reduced motion: at once).
+    let owed = 0;
     let speed = top;
     let last = performance.now();
     const start = last;
@@ -90,6 +96,23 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(track);
+    // The way back: card k takes the first card's place, the row holds
+    // still (no glide) until the clone has landed on it.
+    placeRef.current = (k) => {
+      measure();
+      const card = track.children[k] as HTMLElement | undefined;
+      if (!card || !lefts.length) return null;
+      // Focusing a card (the tap that opened the project) can scroll the
+      // clipped band sideways; the row's place is the transform alone.
+      if (track.parentElement) track.parentElement.scrollLeft = 0;
+      glideOn = false;
+      speed = 0;
+      owed = 0;
+      x = -(lefts[k] - lefts[0]);
+      shiftNow = x;
+      track.style.transform = `translate3d(${x}px,0,0)`;
+      return card.querySelector<HTMLElement>("[data-cover]");
+    };
     let band: DOMRect | null = null;
     let mouse: { x: number; y: number } | null = null;
     // Whether the row is what the cursor is on, not something over it (the
@@ -130,7 +153,8 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       if (reel === "waiting" || reel === "playing") return;
       const unit = e.deltaMode === 1 ? 16 : 1;
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      x -= d * unit;
+      if (reduced) x -= d * unit;
+      else owed -= d * unit;
       fling = 0;
       movingUntil = performance.now() + 350;
     };
@@ -192,7 +216,17 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       } else if (activeRef.current !== null && !track.contains(document.activeElement)) hold(null);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const target = activeRef.current === null ? top : 0;
+      // The row takes a share of what the wheel owes it each frame, at the
+      // flick's friction, so a wheel and a flick come to rest the same way.
+      if (owed !== 0) {
+        const step = owed * (1 - Math.exp(-FRICTION * dt));
+        x += step;
+        owed -= step;
+        if (Math.abs(owed) < 0.5) owed = 0;
+        // The last few px of the glide don't hold off the hover.
+        else if (Math.abs(owed) > 24) movingUntil = now + 350;
+      }
+      const target = activeRef.current === null && !landingRef.current ? top : 0;
       speed += (target - speed) * Math.min(1, dt * SETTLE);
       if (!(press?.moved ?? false)) {
         x -= speed * dt;
@@ -213,6 +247,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
     };
     raf = requestAnimationFrame(frame);
     return () => {
+      placeRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
@@ -223,7 +258,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       track.removeEventListener("pointerup", onUp);
       track.removeEventListener("pointercancel", onUp);
     };
-  }, [hold, count]);
+  }, [hold, count, landingRef, placeRef]);
 
   const held: Project | null = active === null ? null : items[active];
 
@@ -232,7 +267,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
       ref={rootRef}
       className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden"
     >
-      <section className="grid min-h-0 flex-1 grid-cols-12 grid-rows-[auto_auto_1fr] gap-x-4 px-margin pb-8 pt-12">
+      <section className="grid flex-[1_0_auto] grid-cols-12 grid-rows-[auto_auto_1fr] gap-x-4 px-margin pb-8 pt-12">
         <h2 data-statement className="col-start-1 col-end-8 text-h1">
           {intro}
         </h2>
@@ -256,7 +291,9 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
         </div>
       </section>
 
-      <div data-item className="h-[60svh] shrink-0 overflow-hidden">
+      {/* The row gives way on a short laptop screen (1366 x 768, 1280 x 720)
+          rather than sliding over the closing line. */}
+      <div data-item className="h-[60svh] min-h-0 shrink overflow-hidden">
         <div
           ref={trackRef}
           data-reveal
@@ -271,6 +308,7 @@ export default function CarouselHome({ projects, contact, intro, rootRef }: Caro
               tabIndex={i >= count ? -1 : undefined}
               draggable={false}
               className="block h-full shrink-0"
+              style={i === returning.index && returning.landing ? { visibility: "hidden" } : undefined}
               onFocus={() => hold(i)}
               onBlur={() => hold(null)}
               onClick={(e) => {

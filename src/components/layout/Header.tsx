@@ -13,6 +13,8 @@ import { PANEL_H, panelSize } from "./bar/panelSize";
 import ProjectRowLayout from "./bar/ProjectRow";
 import { useBarState, type BarProject, type WorkOpen } from "@/lib/barProject";
 import { usePageTransition } from "@/context/TransitionContext";
+import { RETURN_FLIGHT, returnFlightSource } from "@/lib/returnFlight";
+import { isPlainLeftClick } from "@/lib/clicks";
 
 // The panels load on their own, off the first page load: fetched when the
 // browser is idle, or as soon as a pointer or focus reaches their button.
@@ -119,6 +121,19 @@ export default function Header({ bar }: { bar: BarData }) {
   };
   const showing = open ?? shown;
 
+  // The way back (RETURN_FLIGHT): from a project page the name flies the
+  // clip being watched into its card on the home carousel. Without a
+  // paintable clip, or with a modifier key, it is the plain link.
+  const flyHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!RETURN_FLIGHT || !onProject || isTransitioning || !isPlainLeftClick(e)) return;
+    const slug = decodeURIComponent(pathname.slice("/project/".length).split("/")[0] ?? "");
+    const source = slug ? returnFlightSource(slug) : null;
+    if (!source) return;
+    e.preventDefault();
+    startTransition(source);
+    router.push("/");
+  };
+
   const openProject = (href: string, preview: HTMLElement | null) => {
     if (!workOpen) return false;
     // The flight starts from what the preview paints: the lead's clip once
@@ -144,6 +159,12 @@ export default function Header({ bar }: { bar: BarData }) {
     router.push(href);
     setStarted({ mode: workOpen, id: transitionId + 1 });
     return true;
+  };
+  // The project already on screen: the panel closes and the stage goes back
+  // to card 1, the cover the preview showed (a post just closes the panel).
+  const openCurrent = () => {
+    close();
+    barProject?.toStart();
   };
   // shrink: the list and text fade (120ms), then the window folds while the
   // video is still flying. fade: the capsule is out of sight by then, so it
@@ -247,7 +268,10 @@ export default function Header({ bar }: { bar: BarData }) {
             </button>
             <Link
               href="/"
-              onClick={close}
+              onClick={(e) => {
+                close();
+                flyHome(e);
+              }}
               className={`relative flex h-11 items-center whitespace-nowrap text-[14px] ${open ? "text-secondary" : "text-primary"}`}
               aria-label={ENGLISH_NAME}
             >
@@ -342,6 +366,7 @@ export default function Header({ bar }: { bar: BarData }) {
                       bar={bar}
                       scrollRef={scrollRef}
                       onOpenProject={openProject}
+                      onOpenCurrent={openCurrent}
                       onMounted={onWorkMounted}
                     />
                   ) : showing === "details" ? (

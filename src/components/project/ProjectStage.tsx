@@ -92,12 +92,14 @@ const PHONE_BAND = "calc(100svh - var(--header-height) - 56px - 76px - 48px)";
 /** A phone card's width: the full column width unless the band bounds it. */
 const phoneCardWidth = (boxAspect: number, gapsPx = 0, band = PHONE_BAND) =>
   `min(${ITEM_W}, calc(${band} * ${boxAspect.toFixed(4)} + ${gapsPx}px))`;
-// Laptop: one height for every card (Figma "Gallery · laptop alternatives",
-// 11-04: 640 at 1440×900), the width follows each card's ratio.
-const DESK_H = "min(760px, calc(100svh - var(--header-height) - 200px))";
+// Laptop: one height for every card, the width follows each card's ratio.
+// Tighter stack (Figma "Project page · bigger card · 12-03", layout B): the
+// card takes the room up to the caption and down to the strip, at its natural
+// width (no column snap), capped at the 1440 × 900 the clips are recorded at.
+const DESK_RESERVE = 220;
+const DESK_MAX_H = 900;
+const DESK_H = `min(${DESK_MAX_H}px, calc(100svh - var(--header-height) - ${DESK_RESERVE}px))`;
 const DESK_GAP = 48;
-// Card height cap on laptop (Ali 11-04: raised from 640 so big screens keep 8 columns).
-const DESK_MAX_H = 760;
 // Hold on the next project's cover before it opens.
 const AUTO_NEXT_MS = 1500;
 // Play in order: a clip moves on this long before its end. The DevOps clips
@@ -119,7 +121,7 @@ function measureDeskGrid(): DeskGrid {
   return {
     col: (vw - 2 * margin - 11 * gutter) / 12,
     gutter,
-    h: Math.min(DESK_MAX_H, window.innerHeight - header - 200),
+    h: Math.min(DESK_MAX_H, window.innerHeight - header - DESK_RESERVE),
   };
 }
 // Vertical wheel → one card per gesture (see the wheel effect).
@@ -174,12 +176,11 @@ export default function ProjectStage({
   const firstVideoRef = useRef<HTMLVideoElement | null>(null);
   // Project → project: card 1 takes the live <video> the clone carries when
   // it is the same file (see adoptVideo.ts).
-  const { isTransitioning, inPlace, sourceVideoElement, sourceTime, sourceSrc } = usePageTransition();
+  const { isTransitioning, inPlace, sourceVideoElement, sourceTime, sourceSrc } =
+    usePageTransition();
   // Home → project: card 1 picks the cover's clip up where it was (same
   // file only), read once for the transition this page arrived with.
-  const [handoff] = useState(() =>
-    isTransitioning ? { sourceTime, sourceSrc, inPlace } : null,
-  );
+  const [handoff] = useState(() => (isTransitioning ? { sourceTime, sourceSrc, inPlace } : null));
   const [adopted] = useState(() => {
     const first = gallery[0];
     const ref = first?._type === "galleryVideo" ? galleryClip(first, isDesktop).ref : undefined;
@@ -216,7 +217,6 @@ export default function ProjectStage({
   const [index, setIndex] = useState(0);
   // A/B test clips (Sanity testName on a phones row): the name pill names
   // the centred one and carries its replay slot (TestReplay).
-  const hasTests = gallery.some((g) => g._type === "galleryPhones" && Boolean(g.testName));
   const [replay, setReplay] = useState(0);
   // Key of the test clip holding its last frame (the pill's icon brightens).
   const [endedKey, setEndedKey] = useState<string | null>(null);
@@ -604,9 +604,17 @@ export default function ProjectStage({
     posRef.current = target;
     goTo(target, instant);
   };
+  // Work → the project already on screen: there is no page to fly to, so
+  // the stage glides back to its first card, the cover the preview showed.
+  const goToRef = useRef(goTo);
   useLayoutEffect(() => {
     stepRef.current = step;
+    goToRef.current = goTo;
   });
+  const toStart = useCallback(() => {
+    posRef.current = 0;
+    goToRef.current(0);
+  }, []);
 
   // Shown again (browser back from the next project: this page stayed
   // mounted hidden, parked on the next project's card). Come back on the last
@@ -772,6 +780,7 @@ export default function ProjectStage({
       toggleDetails,
       closeDetails,
       details: <ProjectDetailsText project={project} compact />,
+      toStart,
       next:
         atPreview && hasPreview && onNavigateNext
           ? {
@@ -798,6 +807,7 @@ export default function ProjectStage({
     atPreview,
     hasPreview,
     onNavigateNext,
+    toStart,
     nextProject?.title,
     scrolling,
     covered,
@@ -987,25 +997,23 @@ export default function ProjectStage({
   }, [inOrder, auto, index, covered, hidden]);
 
   const onEnd = index >= last && Boolean(nextSlug && onNavigateNext);
-  // Desktop card box (Ali, 11-04: "use the columns"): the widest even
-  // column span that fits the card height at the box's ratio, so the
-  // centred card starts and ends on the 12-column grid (an even span
-  // centred in 12 columns lands on column edges). The height follows the
-  // width. Before the grid is measured: one height, the width from the ratio.
+  // Desktop card box: the width that fits the card height at the box's
+  // ratio, never wider than the 12 columns. Before the grid is measured: one
+  // height, the width from the ratio. (The even column snap of 11-04 made a
+  // card drop from 8 to 6 columns on a MacBook Air; layout B, 12-03.)
   const span = (n: number) => (grid ? n * grid.col + (n - 1) * grid.gutter : 0);
-  const snapWidth = (natural: number) => {
-    if (!grid) return 0;
-    let n = 12;
-    while (n > 2 && span(n) > natural) n -= 2;
-    return span(n);
-  };
+  const fitWidth = (natural: number) => (grid ? Math.min(natural, span(12)) : 0);
   const deskBox = (boxAspect: number, i: number) => {
     if (!grid)
       return { height: DESK_H, aspectRatio: boxAspect, marginLeft: i === 0 ? 0 : DESK_GAP };
-    const width = snapWidth(grid.h * boxAspect);
-    return { width, height: width / boxAspect, marginLeft: i === 0 ? 0 : DESK_GAP };
+    // Whole, even pixels: a fractional box or position makes the browser
+    // resample the clip (and its thin type) once more on top of the
+    // downscale, and an even width keeps a centred card on whole pixels.
+    const even = (n: number) => 2 * Math.floor(n / 2);
+    const width = even(fitWidth(grid.h * boxAspect));
+    return { width, height: even(width / boxAspect), marginLeft: i === 0 ? 0 : DESK_GAP };
   };
-  // Phones on the page: the screens fill the snapped width, the height follows.
+  // Phones on the page: the screens fill the fitted width, the height follows.
   const phonesDeskBox = (screens: number, i: number) => {
     const gaps = (screens - 1) * 16;
     if (!grid)
@@ -1015,10 +1023,7 @@ export default function ProjectStage({
         marginLeft: i === 0 ? 0 : DESK_GAP,
       };
     const natural = grid.h * screens * PHONE_ASPECT + gaps;
-    // The snap never goes under two columns; a lone phone on a short laptop
-    // (1280×720) would then outgrow the height budget and run into the test
-    // pill, so with tests on the page it keeps its natural width instead.
-    const width = hasTests ? Math.min(snapWidth(natural), natural) : snapWidth(natural);
+    const width = fitWidth(natural);
     return {
       width,
       height: (width - gaps) / (screens * PHONE_ASPECT),
@@ -1169,7 +1174,7 @@ export default function ProjectStage({
       {/* Strip, vertically centred in the remaining space */}
       <div
         ref={stripWrapRef}
-        className={`relative flex flex-1 items-center pb-[76px] desktop:pb-[72px] ${hidden && arrivedInPlace ? "opacity-0" : ""}`}
+        className={`relative flex flex-1 items-center pb-[76px] desktop:pb-20 ${hidden && arrivedInPlace ? "opacity-0" : ""}`}
         style={{ transition: reduceMotion ? "none" : `transform ${SETTLE_MS}ms ${EASE_OUT_CSS}` }}
       >
         <div
@@ -1282,7 +1287,7 @@ export default function ProjectStage({
             // clip before its start (Ali, 11-25). Those clips open on the
             // card's own ground, so the bare card is their first frame.
             const poster =
-              clip?.poster && !inOrder ? imageUrl(clip.poster, isDesktop ? 1600 : 900) : undefined;
+              clip?.poster && !inOrder ? imageUrl(clip.poster, isDesktop ? 2000 : 900) : undefined;
             // Card 1 is the landing media (the clone lands on it): a laptop-shaped
             // box, the clone landing on the media inside its background.
             const frame =
@@ -1296,7 +1301,7 @@ export default function ProjectStage({
               <>
                 {isImage && item.image?.asset && (
                   <Image
-                    src={imageUrl(item.image, isDesktop ? 1600 : 900)}
+                    src={imageUrl(item.image, isDesktop ? 2000 : 900)}
                     alt={`${project.title} — ${i + 1}`}
                     fill
                     className="object-cover"

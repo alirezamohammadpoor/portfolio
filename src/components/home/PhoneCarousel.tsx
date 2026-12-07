@@ -10,6 +10,7 @@ import {
   href,
   useEntrance,
   useOpenProject,
+  useReturnLanding,
   type CarouselProps,
 } from "./carousel";
 
@@ -38,7 +39,9 @@ const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
  * place.
  */
 export default function PhoneCarousel({ projects, contact, intro, rootRef }: CarouselProps) {
-  useEntrance(rootRef);
+  const returning = useReturnLanding(projects);
+  const { landingRef, placeRef } = returning;
+  useEntrance(rootRef, landingRef);
   const open = useOpenProject();
   const count = projects.length;
   const items = [...projects, ...projects];
@@ -51,7 +54,7 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
     if (!track) return;
     const reduced = prefersReducedMotion();
     const top = reduced ? 0 : DRIFT;
-    const glideOn = !reduced && getReelState() === "off";
+    let glideOn = !reduced && getReelState() === "off";
     let x = 0;
     let speed = top;
     let last = performance.now();
@@ -74,6 +77,23 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(track);
+    // The way back: card k takes the lead's place, the row holds still (no
+    // glide) until the clone has landed on it.
+    placeRef.current = (k) => {
+      measure();
+      const card = track.children[k] as HTMLElement | undefined;
+      if (!card || !lefts.length) return null;
+      // Focusing a card (the tap that opened the project) can scroll the
+      // clipped band sideways; the row's place is the transform alone.
+      if (track.parentElement) track.parentElement.scrollLeft = 0;
+      glideOn = false;
+      speed = 0;
+      x = -(lefts[k] - lefts[0]);
+      track.style.transform = `translate3d(${x}px,0,0)`;
+      leadNow = k;
+      setLead(k);
+      return card.querySelector<HTMLElement>("[data-cover]");
+    };
 
     let press: { id: number; x: number; t: number; moved: boolean } | null = null;
     const onDown = (e: PointerEvent) => {
@@ -131,7 +151,7 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       // Held while a finger is on it, and for a moment after.
-      const held = press !== null || now < heldUntil;
+      const held = press !== null || now < heldUntil || landingRef.current;
       speed += ((held ? 0 : top) - speed) * Math.min(1, dt * SETTLE);
       if (!(press?.moved ?? false)) {
         x -= speed * dt;
@@ -171,6 +191,7 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
     };
     raf = requestAnimationFrame(frame);
     return () => {
+      placeRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       track.removeEventListener("pointerdown", onDown);
@@ -179,7 +200,7 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
       track.removeEventListener("pointercancel", onUp);
       track.removeEventListener("wheel", onWheel);
     };
-  }, [count]);
+  }, [count, landingRef, placeRef]);
 
   const shown = projects[lead] ?? projects[0];
 
@@ -241,6 +262,7 @@ export default function PhoneCarousel({ projects, contact, intro, rootRef }: Car
               tabIndex={i >= count ? -1 : undefined}
               draggable={false}
               className="block h-full w-[90vw] shrink-0"
+              style={i === returning.index && returning.landing ? { visibility: "hidden" } : undefined}
               onClick={(e) => {
                 if (dragged.current) {
                   dragged.current = false;

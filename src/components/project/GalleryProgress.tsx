@@ -39,15 +39,20 @@ export default function GalleryProgress(props: Props) {
 }
 
 export function thumbSrc(item: GalleryItem): { image?: string; video?: string } {
-  if (item._type === "galleryImage" && item.image?.asset) return { image: imageUrl(item.image, 160) };
+  if (item._type === "galleryImage" && item.image?.asset)
+    return { image: imageUrl(item.image, 160) };
   // A video's poster (its first frame, from Sanity) is a 160 px image; the
   // clip itself is only the fallback, a metadata fetch per thumb.
-  if (item._type === "galleryVideo" && item.poster?.asset) return { image: imageUrl(item.poster, 160) };
-  if (item._type === "galleryVideo" && item.video?.asset?._ref) return { video: fileUrl(item.video.asset._ref) };
+  if (item._type === "galleryVideo" && item.poster?.asset)
+    return { image: imageUrl(item.poster, 160) };
+  if (item._type === "galleryVideo" && item.video?.asset?._ref)
+    return { video: fileUrl(item.video.asset._ref) };
   if (item._type === "galleryPhones") {
     const slot = item.phones?.find((p) => p.type === "image" && p.image?.asset) ?? item.phones?.[0];
-    if (slot?.type === "image" && slot.image?.asset) return { image: imageUrl(slot.image as Parameters<typeof imageUrl>[0], 160) };
-    if (slot?.poster?.asset) return { image: imageUrl(slot.poster as Parameters<typeof imageUrl>[0], 160) };
+    if (slot?.type === "image" && slot.image?.asset)
+      return { image: imageUrl(slot.image as Parameters<typeof imageUrl>[0], 160) };
+    if (slot?.poster?.asset)
+      return { image: imageUrl(slot.poster as Parameters<typeof imageUrl>[0], 160) };
     if (slot?.video?.asset?._ref) return { video: fileUrl(slot.video.asset._ref) };
   }
   return {};
@@ -57,11 +62,33 @@ export function Thumb({ src, label }: { src: { image?: string; video?: string };
   if (src.image) return <Image src={src.image} alt="" fill sizes="64px" className="object-cover" />;
   if (src.video)
     // First frame only: a paused, muted element at 0.1 s with metadata preload.
-    return <video src={`${src.video}#t=0.1`} muted playsInline preload="metadata" aria-label={label} className="absolute inset-0 h-full w-full object-cover" />;
+    return (
+      <video
+        src={`${src.video}#t=0.1`}
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={label}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    );
   return null;
 }
 
-function Filmstrip({ gallery, index, onEnd, atPreview, nextProject, title, isDesktop, reduceMotion, onSelect, onNavigateNext, onOpenIndex, indexOpen }: Props) {
+function Filmstrip({
+  gallery,
+  index,
+  onEnd,
+  atPreview,
+  nextProject,
+  title,
+  isDesktop,
+  reduceMotion,
+  onSelect,
+  onNavigateNext,
+  onOpenIndex,
+  indexOpen,
+}: Props) {
   const next = nextProject?.firstMedia as GalleryItem | null | undefined;
   const nextSrc = next ? thumbSrc(next) : {};
   const hasNext = Boolean(nextProject?.slug?.current && onNavigateNext);
@@ -80,13 +107,19 @@ function Filmstrip({ gallery, index, onEnd, atPreview, nextProject, title, isDes
   // 11-27, "Next project in the Pebble").
   const handOver = atPreview && hasNext;
   return (
-    <div data-stage-chrome="film" className="invisible absolute inset-x-0 bottom-0 z-30 flex justify-center px-margin pb-11 desktop:pb-12">
+    <div
+      data-stage-chrome="film"
+      className="invisible absolute inset-x-0 bottom-0 z-30 flex justify-center px-margin pb-11 desktop:pb-7"
+    >
       <div className="relative">
         <div
           className="flex items-center gap-1.5 desktop:gap-2"
           aria-hidden={handOver || undefined}
           inert={handOver || undefined}
-          style={{ opacity: handOver ? 0 : 1, transition: reduceMotion ? "none" : `opacity ${ease}` }}
+          style={{
+            opacity: handOver ? 0 : 1,
+            transition: reduceMotion ? "none" : `opacity ${ease}`,
+          }}
         >
           {onOpenIndex && (
             <button
@@ -112,7 +145,8 @@ function Filmstrip({ gallery, index, onEnd, atPreview, nextProject, title, isDes
                 style={{
                   ...thumbBox,
                   opacity: i === index ? 1 : 0.6,
-                  outline: i === index ? "1.5px solid var(--color-primary)" : "1.5px solid transparent",
+                  outline:
+                    i === index ? "1.5px solid var(--color-primary)" : "1.5px solid transparent",
                   outlineOffset: 1.5,
                   transition: reduceMotion ? "none" : `opacity ${ease}, outline-color ${ease}`,
                 }}
@@ -126,7 +160,11 @@ function Filmstrip({ gallery, index, onEnd, atPreview, nextProject, title, isDes
               onClick={onNavigateNext}
               aria-label={`Next project: ${nextProject?.title}`}
               className="relative ml-2 shrink-0 cursor-pointer overflow-hidden rounded-[2px] bg-tertiary active:scale-[0.96] desktop:ml-3"
-              style={{ ...thumbBox, opacity: onEnd ? 1 : 0.6, transition: reduceMotion ? "none" : `opacity ${ease}` }}
+              style={{
+                ...thumbBox,
+                opacity: onEnd ? 1 : 0.6,
+                transition: reduceMotion ? "none" : `opacity ${ease}`,
+              }}
             >
               <Thumb src={nextSrc} label="" />
             </button>
