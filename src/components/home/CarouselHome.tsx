@@ -1,7 +1,6 @@
 "use client";
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import Lenis from "lenis";
 import { Link } from "@/lib/viewTransitions";
 import { getReelState } from "@/lib/reel";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -31,16 +30,6 @@ const GLIDE_MS = 1600;
 const glideEase = (t: number) => 1 - Math.pow(1 - t, 4);
 
 /**
- * How the wheel and trackpad move the row (lab /lab/carousel-wheel).
- * raw: each wheel delta moves the row at once (the live home).
- * lenis: a Lenis instance of its own turns the deltas into an eased offset.
- * eased: the row eases the deltas in itself, at the rate a flick slows down.
- */
-export type WheelMode = "raw" | "lenis" | "eased";
-// Lenis's own default lerp for mode lenis.
-const LENIS_LERP = 0.1;
-
-/**
  * Carousel (Elodie Fabbri's reel, with recordings): one screen, the
  * statement and closing line in the top half, a row of project windows in
  * the bottom half that drifts left on a loop. Wheel, trackpad or a drag move
@@ -49,13 +38,7 @@ const LENIS_LERP = 0.1;
  * The Saturn intro lands the first projects in their slots, then the row
  * starts to drift.
  */
-export default function CarouselHome({
-  projects,
-  contact,
-  intro,
-  rootRef,
-  wheel = "raw",
-}: CarouselProps & { wheel?: WheelMode }) {
+export default function CarouselHome({ projects, contact, intro, rootRef }: CarouselProps) {
   useEntrance(rootRef);
   const open = useOpenProject();
   const count = projects.length;
@@ -69,38 +52,6 @@ export default function CarouselHome({
   const [active, setActive] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
   const dragged = useRef(false);
-  // Read per event and per frame, so switching modes in the lab doesn't
-  // restart the row.
-  const wheelRef = useRef(wheel);
-  useEffect(() => {
-    wheelRef.current = wheel;
-  }, [wheel]);
-  const sizerRef = useRef<HTMLDivElement>(null);
-  const lenisRef = useRef<Lenis | null>(null);
-
-  // Mode lenis: Lenis needs a scroller to measure, so it gets an invisible
-  // one (sizerRef) and listens to the wheel on the whole window, as the row
-  // does. Infinite, so its offset never hits an end; the frame reads how far
-  // it moved and moves the row by that.
-  useEffect(() => {
-    const wrapper = sizerRef.current;
-    if (wheel !== "lenis" || !wrapper || prefersReducedMotion()) return;
-    const lenis = new Lenis({
-      wrapper,
-      content: wrapper.firstElementChild as HTMLElement,
-      eventsTarget: window,
-      orientation: "horizontal",
-      gestureOrientation: "both",
-      infinite: true,
-      lerp: LENIS_LERP,
-      autoRaf: false,
-    });
-    lenisRef.current = lenis;
-    return () => {
-      lenisRef.current = null;
-      lenis.destroy();
-    };
-  }, [wheel]);
 
   const hold = useCallback((i: number | null) => {
     activeRef.current = i;
@@ -160,15 +111,7 @@ export default function CarouselHome({
     };
     let shiftNow = 0;
     const cardAt = (px: number, py: number): number | null => {
-      if (
-        !onRow ||
-        !band ||
-        py < band.top ||
-        py >= band.bottom ||
-        px < band.left ||
-        px >= band.right
-      )
-        return null;
+      if (!onRow || !band || py < band.top || py >= band.bottom || px < band.left || px >= band.right) return null;
       const local = px - band.left - shiftNow;
       for (let k = 0; k < lefts.length; k++) {
         if (local >= lefts[k] && local < lefts[k] + widths[k]) return k;
@@ -180,23 +123,20 @@ export default function CarouselHome({
     };
     let fling = 0;
     let movingUntil = 0;
-    // Mode eased: wheel distance still to give the row, and Lenis's offset
-    // at the last frame (mode lenis).
+    // Wheel distance the row still has to cover: it eases in over the next
+    // frames instead of jumping (reduced motion: at once).
     let owed = 0;
-    let lenisAt: number | null = null;
     const onWheel = (e: WheelEvent) => {
       // A wheel under the entry ring only skips it; the row stays on the
       // slots the ring is landing on.
       const reel = getReelState();
       if (reel === "waiting" || reel === "playing") return;
-      const mode = reduced ? "raw" : wheelRef.current;
-      fling = 0;
-      movingUntil = performance.now() + 350;
-      if (mode === "lenis") return;
       const unit = e.deltaMode === 1 ? 16 : 1;
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (mode === "eased") owed -= d * unit;
-      else x -= d * unit;
+      if (reduced) x -= d * unit;
+      else owed -= d * unit;
+      fling = 0;
+      movingUntil = performance.now() + 350;
     };
     let press: { id: number; x: number; t: number; moved: boolean } | null = null;
     const onDown = (e: PointerEvent) => {
@@ -238,32 +178,10 @@ export default function CarouselHome({
       // The row holds still under the entry ring, which lands every project
       // in its slot; it starts drifting once the ring has handed over.
       const reel = getReelState();
-      const lenis = lenisRef.current;
       if (reel === "waiting" || reel === "playing") {
         last = now;
-        if (lenis) {
-          lenis.raf(now);
-          lenisAt = lenis.animatedScroll;
-        }
         raf = requestAnimationFrame(frame);
         return;
-      }
-      if (lenis) {
-        lenis.raf(now);
-        const at = lenis.animatedScroll;
-        if (lenisAt !== null) x -= at - lenisAt;
-        lenisAt = at;
-        if (lenis.isScrolling) movingUntil = now + 350;
-      } else lenisAt = null;
-      // The eased wheel: the row takes a share of what it is owed each
-      // frame, the share set by the flick's friction, so a wheel and a flick
-      // come to rest the same way.
-      if (owed !== 0) {
-        const step = owed * (1 - Math.exp(-FRICTION * Math.min(0.05, (now - last) / 1000)));
-        x += step;
-        owed -= step;
-        if (Math.abs(owed) < 0.5) owed = 0;
-        else movingUntil = now + 350;
       }
       const moving = now < movingUntil || (press?.moved ?? false) || Math.abs(fling) > 30;
       if (moving) {
@@ -278,6 +196,16 @@ export default function CarouselHome({
       } else if (activeRef.current !== null && !track.contains(document.activeElement)) hold(null);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      // The row takes a share of what the wheel owes it each frame, at the
+      // flick's friction, so a wheel and a flick come to rest the same way.
+      if (owed !== 0) {
+        const step = owed * (1 - Math.exp(-FRICTION * dt));
+        x += step;
+        owed -= step;
+        if (Math.abs(owed) < 0.5) owed = 0;
+        // The last few px of the glide don't hold off the hover.
+        else if (Math.abs(owed) > 24) movingUntil = now + 350;
+      }
       const target = activeRef.current === null ? top : 0;
       speed += (target - speed) * Math.min(1, dt * SETTLE);
       if (!(press?.moved ?? false)) {
@@ -344,16 +272,6 @@ export default function CarouselHome({
 
       {/* The row gives way on a short laptop screen (1366 x 768, 1280 x 720)
           rather than sliding over the closing line. */}
-      {wheel === "lenis" && (
-        // Mode lenis only: the scroller Lenis measures. Never seen.
-        <div
-          ref={sizerRef}
-          aria-hidden
-          className="pointer-events-none fixed left-0 top-0 h-px w-px overflow-hidden opacity-0"
-        >
-          <div className="h-px w-[100000px]" />
-        </div>
-      )}
       <div data-item className="h-[60svh] min-h-0 shrink overflow-hidden">
         <div
           ref={trackRef}
