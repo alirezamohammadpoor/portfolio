@@ -154,45 +154,45 @@ export function ProjectDetailsText({
   );
 }
 
+/**
+ * The project's links, short, in one row like the About panel's foot (Ali,
+ * 12-07): the case study, the site, its password right after the site it
+ * unlocks, then the code.
+ */
 function DetailsLinks({ project }: { project: Project }) {
-  return (
-    <div className="mt-6 flex flex-col gap-1 text-sub desktop:text-body text-primary">
-      {project.caseStudy?.slug?.current && (
-        <Link
-          href={`/journal/${project.caseStudy.slug.current}`}
-          className="w-fit hover:opacity-60"
-        >
-          Read the case study
-        </Link>
-      )}
+  const link = "w-fit hover:opacity-60";
+  const caseStudy = project.caseStudy?.slug?.current ? (
+    <Link href={`/journal/${project.caseStudy.slug.current}`} className={link}>
+      Read the case study
+    </Link>
+  ) : null;
+  const rest = (
+    <>
       {project.siteUrl && (
-        <NextLink
-          href={project.siteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit hover:opacity-60"
-        >
+        <NextLink href={project.siteUrl} target="_blank" rel="noopener noreferrer" className={link}>
           Visit the site<span className="sr-only"> (opens in a new tab)</span>
-        </NextLink>
-      )}
-      {project.repoUrl && (
-        <NextLink
-          href={project.repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit hover:opacity-60"
-        >
-          View the code on GitHub<span className="sr-only"> (opens in a new tab)</span>
         </NextLink>
       )}
       {project.sitePassword && (
         <CopyButton
           value={project.sitePassword}
-          label="Copy the site password"
+          label="Password"
           toast="Password copied"
-          className="w-fit cursor-pointer text-left hover:opacity-60"
+          className={`${link} cursor-pointer text-left`}
         />
       )}
+      {project.repoUrl && (
+        <NextLink href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={link}>
+          GitHub<span className="sr-only"> (opens in a new tab)</span>
+        </NextLink>
+      )}
+    </>
+  );
+
+  return (
+    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-body">
+      {caseStudy}
+      {rest}
     </div>
   );
 }
