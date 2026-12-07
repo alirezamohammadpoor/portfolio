@@ -9,6 +9,7 @@ import { useModalFocus } from "@/hooks/useModalFocus";
 import { EASE_OUT_CSS } from "@/lib/motion";
 import type { BarData } from "@/sanity/lib/bar";
 import dynamic from "next/dynamic";
+import CasePicker from "@/components/lab/case/CasePicker";
 import { PANEL_H, panelSize } from "./bar/panelSize";
 import ProjectRowLayout from "./bar/ProjectRow";
 import { useBarState, type BarProject, type WorkOpen } from "@/lib/barProject";
@@ -86,12 +87,19 @@ export default function Header({ bar }: { bar: BarData }) {
   const onProject = pathname.startsWith("/project/");
   const nextHeld = barProject
     ? barProject.next
-      ? { ...barProject, title: barProject.next.title, label: null, replay: null, next: null, detailsOpen: false }
+      ? {
+          ...barProject,
+          title: barProject.next.title,
+          label: null,
+          replay: null,
+          next: null,
+          detailsOpen: false,
+        }
       : { ...barProject, replay: null, detailsOpen: false }
     : onProject
       ? held
       : null;
-  if (barProject && (held?.title !== nextHeld?.title)) setHeld(nextHeld);
+  if (barProject && held?.title !== nextHeld?.title) setHeld(nextHeld);
   if (!barProject && !onProject && held) setHeld(null);
   const row = barProject ?? (onProject ? held : null);
   const docked = row !== null && chrome !== "pill";
@@ -231,6 +239,7 @@ export default function Header({ bar }: { bar: BarData }) {
             className={`pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-bg/90 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
           />
           <nav
+            data-case-nav
             aria-label="Site"
             className="mx-auto grid h-11 w-full max-w-[16rem] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 px-[18px] text-[14px] leading-5"
           >
@@ -368,6 +377,7 @@ export default function Header({ bar }: { bar: BarData }) {
             </div>
           </div>
         </header>
+        <CasePicker />
         {/* A light scrim keeps the page from competing with the open capsule.
             It fades its colour, not its opacity: Safari on iOS tints the
             area above the page from a fixed element's background colour

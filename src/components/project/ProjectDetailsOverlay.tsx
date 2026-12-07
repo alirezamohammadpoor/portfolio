@@ -158,7 +158,9 @@ export function ProjectDetailsText({
 function TechStack({ stack, className = "" }: { stack: string[]; className?: string }) {
   return (
     <div className={`text-sub desktop:text-[14px] desktop:leading-5 ${className}`}>
-      <p className="text-secondary">Built with</p>
+      <p data-case-eyebrow className="text-secondary">
+        Built with
+      </p>
       <p className="mt-1 text-primary">{stack.join(", ")}</p>
     </div>
   );
@@ -211,7 +213,10 @@ function DetailsLinks({ project }: { project: Project }) {
   );
 
   return (
-    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5">
+    <div
+      data-case-links
+      className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sub text-primary desktop:text-[14px] desktop:leading-5"
+    >
       {caseStudy}
       {rest}
     </div>
