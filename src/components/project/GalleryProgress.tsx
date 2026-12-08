@@ -51,6 +51,8 @@ export function thumbSrc(item: GalleryItem): { image?: string; video?: string } 
     return { image: imageUrl(item.poster, 160) };
   if (item._type === "galleryVideo" && item.video?.asset?._ref)
     return { video: fileUrl(item.video.asset._ref) };
+  if (item._type === "galleryApp" && item.poster?.asset)
+    return { image: imageUrl(item.poster, 160) };
   if (item._type === "galleryPhones") {
     const slot = item.phones?.find((p) => p.type === "image" && p.image?.asset) ?? item.phones?.[0];
     if (slot?.type === "image" && slot.image?.asset)

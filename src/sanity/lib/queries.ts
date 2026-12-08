@@ -73,7 +73,7 @@ const PROJECT_FIELDS = `
 // preloaded on arrival and shown as the preview block at the end of the
 // gallery, the morph source for the in-place project → project transition.
 const NEXT_PROJECT_MEDIA = `
-  "firstMedia": gallery[_type != "galleryPhones"][0]{
+  "firstMedia": gallery[_type in ["galleryImage", "galleryVideo"]][0]{
     ...,
     _type == "galleryImage" => {
       ...,
