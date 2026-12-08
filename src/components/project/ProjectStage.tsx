@@ -47,6 +47,7 @@ import ProjectDetailsOverlay, {
 import { setBarProject, useBarState } from "@/lib/barProject";
 import GalleryProgress from "@/components/project/GalleryProgress";
 import ClipMeter from "@/components/project/ClipMeter";
+import AppSlide from "@/components/project/AppSlide";
 import TestReplay from "@/components/project/TestReplay";
 
 type Project = NonNullable<PROJECT_BY_SLUG_QUERY_RESULT>;
@@ -358,21 +359,21 @@ export default function ProjectStage({
   const clipLabel =
     pillFree &&
     !testName &&
-    (current?._type === "galleryPhones" || current?._type === "galleryVideo")
+    (current?._type === "galleryPhones" || current?._type === "galleryVideo" || current?._type === "galleryApp")
       ? current.label?.trim() || null
       : null;
   const pillLabel = testName ? `A/B test – ${testName}` : clipLabel;
   // A short line under the pill while the clip is centred (Sanity
   // `excerpt`; Figma "Pill excerpt · 11-10", Ali picked A in black).
   const excerpt =
-    pillFree && (current?._type === "galleryPhones" || current?._type === "galleryVideo")
+    pillFree && (current?._type === "galleryPhones" || current?._type === "galleryVideo" || current?._type === "galleryApp")
       ? current.excerpt?.trim() || null
       : null;
   // Every clip's excerpt, stacked in one slot as tall as the longest, so
   // the room under the Pebble never changes between clips (Ali 11-20: the
   // strip jumped when the first excerpt arrived).
   const excerpts = gallery.map((g) =>
-    g._type === "galleryPhones" || g._type === "galleryVideo"
+    g._type === "galleryPhones" || g._type === "galleryVideo" || g._type === "galleryApp"
       ? { key: g._key, text: g.excerpt?.trim() || null }
       : null,
   );
@@ -406,7 +407,7 @@ export default function ProjectStage({
     !atPreview &&
     !atPrev &&
     !barTest &&
-    (current?._type === "galleryPhones" || current?._type === "galleryVideo")
+    (current?._type === "galleryPhones" || current?._type === "galleryVideo" || current?._type === "galleryApp")
       ? current.label?.trim() || null
       : null;
   const barLabel = barTest ? `A/B test – ${barTest}` : barClipLabel;
@@ -1427,6 +1428,46 @@ export default function ProjectStage({
                     onEndedChange={(ended) =>
                       setEndedKey((k) => (ended ? item._key : k === item._key ? null : k))
                     }
+                  />
+                </div>
+              );
+            }
+            if (item._type === "galleryApp") {
+              if (!item.url) return null;
+              return (
+                <div
+                  key={item._key}
+                  ref={(el) => {
+                    itemRefs.current[i] = el;
+                  }}
+                  className={`relative shrink-0 snap-center overflow-hidden bg-black ${isDesktop ? "" : "will-change-transform"}`}
+                  style={{
+                    ...(isDesktop
+                      ? deskBox(LANDING_ASPECT.stage, i)
+                      : {
+                          width: phoneCardWidth(16 / 10),
+                          aspectRatio: 16 / 10,
+                          marginLeft: i === 0 ? 0 : -OVERLAP,
+                          transition:
+                            reduceMotion || scrolling || entering
+                              ? "none"
+                              : `transform ${SETTLE_MS}ms ${EASE_OUT_CSS}, opacity ${SETTLE_MS}ms ${EASE_OUT_CSS}`,
+                        }),
+                    boxShadow: i === index && !flat ? "0 8px 24px rgba(0,0,0,0.18)" : "none",
+                  }}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${i + 1} of ${gallery.length}`}
+                >
+                  <AppSlide
+                    url={item.url}
+                    appUrl={item.appUrl}
+                    clip={item.video?.asset?._ref ? fileUrl(item.video.asset._ref) : undefined}
+                    poster={item.poster?.asset ? imageUrl(item.poster, isDesktop ? 2000 : 900) : undefined}
+                    title={project.title ?? "Project"}
+                    isDesktop={isDesktop}
+                    near={Math.abs(i - index) <= 1}
+                    centred={i === index && !covered && !hidden}
                   />
                 </div>
               );

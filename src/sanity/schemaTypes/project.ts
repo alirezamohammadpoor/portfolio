@@ -421,7 +421,7 @@ export const project = defineType({
         rule.custom((items) =>
           Array.isArray(items) &&
           items[0] &&
-          (items[0] as { _type?: string })._type === "galleryPhones"
+          ["galleryPhones", "galleryApp"].includes((items[0] as { _type?: string })._type ?? "")
             ? "The first item opens the page (the home cover morphs onto it): make it an image or a video."
             : true,
         ),
@@ -583,6 +583,61 @@ export const project = defineType({
                 ? `A/B test – ${testName}`
                 : label || `Phones (${Array.isArray(phones) ? phones.length : 0})`,
             }),
+          },
+        },
+        {
+          type: "object",
+          name: "galleryApp",
+          title: "Live app",
+          description:
+            "A live app the visitor can use, e.g. the Maurten app in a phone with a Watch beside it. Laptops get the page at URL in the card. Phones get the fallback clip with a Try the app button that opens App URL full screen.",
+          fields: [
+            defineField({
+              name: "url",
+              title: "URL",
+              type: "url",
+              description: "The page shown in the card on a laptop, drawn for a 16:10 box, e.g. https://maurten-web.vercel.app/?embed=1",
+              validation: (rule) => rule.required().uri({ scheme: ["https", "http"] }),
+            }),
+            defineField({
+              name: "appUrl",
+              title: "App URL",
+              type: "url",
+              description: "What Try the app opens full screen on a phone. Leave empty to use the URL's site root.",
+              validation: (rule) => rule.uri({ scheme: ["https", "http"] }),
+            }),
+            defineField({
+              name: "video",
+              title: "Fallback clip",
+              type: "file",
+              options: { accept: "video/*" },
+              description: "Loops in the card on phones (and on a laptop until the app has loaded). 16:10.",
+            }),
+            defineField({
+              name: "poster",
+              title: "Poster",
+              type: "image",
+              description: "A still of the app, for the filmstrip and while the card loads.",
+            }),
+            defineField({ name: "frame", title: "Background", type: "mediaFrame" }),
+            defineField({
+              name: "label",
+              title: "Pill label",
+              type: "string",
+              description: 'Optional. Names the card in the pill above the filmstrip, e.g. "Try it – phone and Watch".',
+            }),
+            defineField({
+              name: "excerpt",
+              title: "Excerpt",
+              type: "text",
+              rows: 2,
+              description: "Optional. One or two short sentences shown under the pill while the card is centred.",
+              validation: (rule) => rule.max(140),
+            }),
+          ],
+          preview: {
+            select: { label: "label", media: "poster" },
+            prepare: ({ label, media }) => ({ title: label || "Live app", media }),
           },
         },
       ],
