@@ -5,7 +5,12 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { imageUrl, fileUrl } from "@/sanity/lib/image";
 import InlineClip from "@/components/project/InlineClip";
-import { FrameBackground, PHONE_RADIUS, backgroundStyle, imageAspectFromRef } from "@/components/MediaFrame";
+import {
+  FrameBackground,
+  PHONE_RADIUS,
+  backgroundStyle,
+  imageAspectFromRef,
+} from "@/components/MediaFrame";
 import { FRAME_PRESET, type ResolvedFrame } from "@/lib/mediaFrame";
 
 type SanityImage = Parameters<typeof imageUrl>[0];
@@ -26,9 +31,10 @@ export const PHONE_ASPECT = 390 / 844;
  * gallery's phones row and the chapter "phones" media.
  *
  * No background: the screens share the row at full width on the page.
- * With a background (Sanity, per item or the project default): a 16:10 panel
- * in that colour (and image), the screens standing centred at `size` % of
- * its height (88 by default).
+ * With a background (Sanity, per item or the project default): a panel
+ * (16:10 on laptop, square on phones, `panelAspect`) in that colour (and
+ * image), the screens standing centred at `size` % of its height (88 by
+ * default).
  */
 export default function PhonesRow({
   slots,
@@ -52,7 +58,7 @@ export default function PhonesRow({
   once?: boolean;
   replay?: number;
   onEndedChange?: (ended: boolean) => void;
-  /** The background panel's ratio (lab ?phones=a: square on phones). */
+  /** The background panel's ratio: 16:10 on laptop, square on phones. */
   panelAspect?: number;
   /** Lab ?phones=c: a tap opens the screen at full height over a frost. */
   zoomable?: boolean;

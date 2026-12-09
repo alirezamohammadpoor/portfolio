@@ -25,7 +25,8 @@ export function FrameBackground({
   /** object-position; else the image's Sanity hotspot, else the centre. */
   position?: string;
 }) {
-  const hotspot = (background.image as { hotspot?: { x?: number; y?: number } | null } | null)?.hotspot;
+  const hotspot = (background.image as { hotspot?: { x?: number; y?: number } | null } | null)
+    ?.hotspot;
   const objectPosition =
     position ??
     (hotspot && typeof hotspot.x === "number" && typeof hotspot.y === "number"
@@ -82,7 +83,11 @@ export default function MediaFrame({
 }) {
   if (frame.fit === "flush") {
     return (
-      <div ref={mediaRef} className={`relative w-full overflow-hidden ${boxClassName} ${className}`} style={{ aspectRatio: mediaAspect, ...backgroundStyle(frame) }}>
+      <div
+        ref={mediaRef}
+        className={`relative w-full overflow-hidden ${boxClassName} ${className}`}
+        style={{ aspectRatio: mediaAspect, ...backgroundStyle(frame) }}
+      >
         {children}
       </div>
     );
@@ -99,7 +104,11 @@ export default function MediaFrame({
       style={{ aspectRatio: phone ? 4 / 5 : mediaAspect, ...backgroundStyle(frame) }}
     >
       {frame.background && <FrameBackground background={frame.background} sizes={sizes} />}
-      <div ref={mediaRef} className={`relative overflow-hidden ${phone ? PHONE_RADIUS : ""} ${boxClassName}`} style={inner}>
+      <div
+        ref={mediaRef}
+        className={`relative overflow-hidden ${phone ? PHONE_RADIUS : ""} ${boxClassName}`}
+        style={inner}
+      >
         {children}
       </div>
     </div>

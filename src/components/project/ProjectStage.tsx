@@ -78,11 +78,13 @@ interface ProjectStageProps {
 // 300 px snap settles in ~290 ms, next card peeks 22 px. Ours: card is the
 // full 4-column width, neighbours overlap 44 px behind it at 0.92 scale.
 const OVERLAP = 44;
-// Lab ?phones=a: the phones panel ratio on phones.
+// Phone: a phones row with a background stands in a square panel, so the
+// screen is about 1.6x the width a 16:10 panel gives it and more of the photo
+// shows than a 4:5 one would (Ali 12-09). Laptop keeps 16:10.
 const PHONES_PANEL = 1;
-// Lab ?phones=a: where each Stronger photo sits in the square so the models
-// stand beside the screen, not behind it (Ali 12-09). To move to each image's
-// hotspot in Sanity (FrameBackground reads it) once the square is the default.
+// Phone: where each photo sits in the square so the people in it stand beside
+// the screen, not behind it (Ali 12-09), by gallery item key. An image's
+// hotspot in Sanity (FrameBackground reads it) does the same per image.
 const PHONES_BG_POSITION: Record<string, string> = {
   "abtest-1": "50% 50%",
   "abtest-2": "0% 50%",
@@ -270,14 +272,10 @@ export default function ProjectStage({
   // home → project clone measures card 1 in the page's own layout effect,
   // which runs before a re-render from this component's effects would land,
   // so the first render must already be snapped.
-  // Lab (12-09, "Make phone screens easier to see"): ?phones=a gives a phones
-  // row a square panel on phones (4:5 at first; square shows more of the
-  // photo and a slightly smaller screen, Ali 12-09), ?phones=c opens a tapped
-  // screen at full height, ?phones=ac both. Laptop is unchanged.
-  const [phonesLab, setPhonesLab] = useState({ tall: false, zoom: false });
+  // Lab (12-09): ?phones=c opens a tapped phone screen at full height.
+  const [phonesZoom, setPhonesZoom] = useState(false);
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get("phones") ?? "";
-    setPhonesLab({ tall: v.includes("a"), zoom: v.includes("c") });
+    setPhonesZoom((new URLSearchParams(window.location.search).get("phones") ?? "").includes("c"));
   }, []);
   const [grid, setGrid] = useState<DeskGrid | null>(() => (isDesktop ? measureDeskGrid() : null));
   useLayoutEffect(() => {
@@ -1422,9 +1420,9 @@ export default function ProjectStage({
                       ? phonesBox
                       : {
                           // Screens on the page: the row's ratio at the phone's
-                          // 8 px gaps (PhonesRow); a background makes it a 16:10 panel.
+                          // 8 px gaps (PhonesRow); a background makes it a square panel.
                           width: phonesFrame.background
-                            ? phoneCardWidth(phonesLab.tall ? PHONES_PANEL : 16 / 10)
+                            ? phoneCardWidth(PHONES_PANEL)
                             : phoneCardWidth(screens * PHONE_ASPECT, (screens - 1) * 8),
                           marginLeft: i === 0 ? 0 : -OVERLAP,
                           transition:
@@ -1449,9 +1447,9 @@ export default function ProjectStage({
                     onEndedChange={(ended) =>
                       setEndedKey((k) => (ended ? item._key : k === item._key ? null : k))
                     }
-                    panelAspect={!isDesktop && phonesLab.tall ? PHONES_PANEL : 16 / 10}
-                    zoomable={!isDesktop && phonesLab.zoom}
-                    bgPosition={!isDesktop && phonesLab.tall ? PHONES_BG_POSITION[item._key] : undefined}
+                    panelAspect={isDesktop ? 16 / 10 : PHONES_PANEL}
+                    zoomable={!isDesktop && phonesZoom}
+                    bgPosition={isDesktop ? undefined : PHONES_BG_POSITION[item._key]}
                   />
                 </div>
               );
