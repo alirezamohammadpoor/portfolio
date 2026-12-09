@@ -31,12 +31,11 @@ export default function NotFoundWork({ projects }: { projects: PROJECTS_QUERY_RE
       className="flex min-h-[calc(100dvh-var(--header-height))] flex-col px-margin pb-6 pt-8 desktop:pt-12"
     >
       <h1 ref={titleRef} className="text-h3 desktop:text-h1">
-        There&rsquo;s nothing at this address.
+        This page has moved or is gone.
       </h1>
       <p ref={bodyRef} className="mt-4 text-sub text-primary desktop:mt-6 desktop:text-lead">
-        It may have moved, or the project was taken down.{" "}
         {live.length > 0 ? (
-          "Here is the work instead."
+          "Every project is below."
         ) : (
           <Link href="/" className="link-underline">
             Go back to the work.
