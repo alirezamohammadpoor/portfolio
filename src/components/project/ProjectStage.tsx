@@ -258,6 +258,14 @@ export default function ProjectStage({
   // home → project clone measures card 1 in the page's own layout effect,
   // which runs before a re-render from this component's effects would land,
   // so the first render must already be snapped.
+  // Lab (12-09, "Make phone screens easier to see"): ?phones=a gives a phones
+  // row a tall 4:5 panel on phones, ?phones=c opens a tapped screen at full
+  // height, ?phones=ac both. Laptop is unchanged.
+  const [phonesLab, setPhonesLab] = useState({ tall: false, zoom: false });
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("phones") ?? "";
+    setPhonesLab({ tall: v.includes("a"), zoom: v.includes("c") });
+  }, []);
   const [grid, setGrid] = useState<DeskGrid | null>(() => (isDesktop ? measureDeskGrid() : null));
   useLayoutEffect(() => {
     if (!isDesktop) return;
@@ -1403,7 +1411,7 @@ export default function ProjectStage({
                           // Screens on the page: the row's ratio at the phone's
                           // 8 px gaps (PhonesRow); a background makes it a 16:10 panel.
                           width: phonesFrame.background
-                            ? phoneCardWidth(16 / 10)
+                            ? phoneCardWidth(phonesLab.tall ? 4 / 5 : 16 / 10)
                             : phoneCardWidth(screens * PHONE_ASPECT, (screens - 1) * 8),
                           marginLeft: i === 0 ? 0 : -OVERLAP,
                           transition:
@@ -1428,6 +1436,8 @@ export default function ProjectStage({
                     onEndedChange={(ended) =>
                       setEndedKey((k) => (ended ? item._key : k === item._key ? null : k))
                     }
+                    panelAspect={!isDesktop && phonesLab.tall ? 4 / 5 : 16 / 10}
+                    zoomable={!isDesktop && phonesLab.zoom}
                   />
                 </div>
               );

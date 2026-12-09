@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { imageUrl, fileUrl } from "@/sanity/lib/image";
 import InlineClip from "@/components/project/InlineClip";
@@ -37,6 +39,8 @@ export default function PhonesRow({
   once,
   replay,
   onEndedChange,
+  panelAspect = 16 / 10,
+  zoomable = false,
 }: {
   slots: PhoneSlot[];
   frame: ResolvedFrame;
@@ -47,7 +51,18 @@ export default function PhonesRow({
   once?: boolean;
   replay?: number;
   onEndedChange?: (ended: boolean) => void;
+  /** The background panel's ratio (lab ?phones=a: 4:5 on phones). */
+  panelAspect?: number;
+  /** Lab ?phones=c: a tap opens the screen at full height over a frost. */
+  zoomable?: boolean;
 }) {
+  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const list = slots.slice(0, 3);
   if (list.length === 0) return null;
   const size = frame.fit === "flush" ? FRAME_PRESET.phone : frame.size;
@@ -55,13 +70,17 @@ export default function PhonesRow({
   const screens = list.map((slot, i) => (
     <div
       key={slot._key ?? i}
-      className={`relative overflow-hidden bg-tertiary/40 ${PHONE_RADIUS} ${frame.background ? "flex-none" : "min-w-0 flex-1"}`}
+      onClick={zoomable ? () => setOpen(i) : undefined}
+      className={`relative overflow-hidden ${zoomable ? "cursor-zoom-in" : ""} bg-tertiary/40 ${PHONE_RADIUS} ${frame.background ? "flex-none" : "min-w-0 flex-1"}`}
       style={
         frame.background
           ? { height: `${size}%`, aspectRatio: PHONE_ASPECT }
           : // A lone screen on the page would take the whole row and tower over
             // the viewport: it is held to about 70 % of the viewport's height.
-            { aspectRatio: PHONE_ASPECT, maxWidth: list.length === 1 ? `calc(70svh * ${PHONE_ASPECT.toFixed(4)})` : undefined }
+            {
+              aspectRatio: PHONE_ASPECT,
+              maxWidth: list.length === 1 ? `calc(70svh * ${PHONE_ASPECT.toFixed(4)})` : undefined,
+            }
       }
     >
       {slot.type === "video" && slot.video?.asset?._ref ? (
@@ -87,14 +106,76 @@ export default function PhonesRow({
     </div>
   ));
 
+  const openSlot = open === null ? null : list[open];
+  const overlay =
+    zoomable && openSlot && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            role="dialog"
+            aria-label={`${title}, screen ${(open ?? 0) + 1}`}
+            onClick={() => setOpen(null)}
+            className="phones-zoom fixed inset-0 z-[100] flex items-center justify-center bg-[#f6f6f4]/85 backdrop-blur-xl"
+          >
+            <div
+              className={`relative overflow-hidden bg-tertiary/40 ${PHONE_RADIUS}`}
+              style={{
+                height: "calc(100svh - 128px)",
+                aspectRatio: PHONE_ASPECT,
+                maxWidth: "calc(100vw - 32px)",
+              }}
+            >
+              {openSlot.type === "video" && openSlot.video?.asset?._ref ? (
+                <InlineClip
+                  src={fileUrl(openSlot.video.asset._ref)}
+                  poster={
+                    openSlot.poster?.asset
+                      ? imageUrl(openSlot.poster as SanityImage, 800)
+                      : undefined
+                  }
+                  label={`${title}, screen ${(open ?? 0) + 1}, full size`}
+                  className="absolute inset-0 h-full w-full object-cover object-top"
+                />
+              ) : openSlot.type === "image" && openSlot.image?.asset ? (
+                <Image
+                  src={imageUrl(openSlot.image as SanityImage, 1200)}
+                  alt={`${title}, screen ${(open ?? 0) + 1}`}
+                  fill
+                  className="object-cover object-top"
+                  sizes="90vw"
+                />
+              ) : null}
+            </div>
+            <button
+              type="button"
+              aria-label="Close"
+              className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center text-[28px] leading-none text-primary"
+            >
+              ×
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
+
   if (!frame.background) {
-    return <div className="flex w-full justify-center gap-2 desktop:gap-4">{screens}</div>;
+    return (
+      <div className="flex w-full justify-center gap-2 desktop:gap-4">
+        {screens}
+        {overlay}
+      </div>
+    );
   }
 
   return (
-    <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden" style={backgroundStyle(frame)}>
+    <div
+      className="relative flex w-full items-center justify-center overflow-hidden"
+      style={{ aspectRatio: panelAspect, ...backgroundStyle(frame) }}
+    >
       <FrameBackground background={frame.background} />
-      <div className="absolute inset-0 flex items-center justify-center gap-3 desktop:gap-8">{screens}</div>
+      <div className="absolute inset-0 flex items-center justify-center gap-3 desktop:gap-8">
+        {screens}
+      </div>
+      {overlay}
     </div>
   );
 }
