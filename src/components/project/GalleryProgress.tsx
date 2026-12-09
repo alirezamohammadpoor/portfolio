@@ -179,7 +179,7 @@ function Filmstrip({
       >
         <div
           ref={rowRef}
-          className={`flex items-center gap-1.5 desktop:gap-2 w-max px-1`}
+          className={`flex items-center gap-3 desktop:gap-2 w-max px-1`}
           aria-hidden={handOver || undefined}
           inert={handOver || undefined}
           style={{

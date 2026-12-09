@@ -78,6 +78,8 @@ interface ProjectStageProps {
 // 300 px snap settles in ~290 ms, next card peeks 22 px. Ours: card is the
 // full 4-column width, neighbours overlap 44 px behind it at 0.92 scale.
 const OVERLAP = 44;
+// Lab ?phones=a: the phones panel ratio on phones.
+const PHONES_PANEL = 1;
 const NEIGHBOUR_SCALE = 0.92;
 const NEIGHBOUR_OPACITY = 0.6;
 const SETTLE_MS = 200;
@@ -259,8 +261,9 @@ export default function ProjectStage({
   // which runs before a re-render from this component's effects would land,
   // so the first render must already be snapped.
   // Lab (12-09, "Make phone screens easier to see"): ?phones=a gives a phones
-  // row a tall 4:5 panel on phones, ?phones=c opens a tapped screen at full
-  // height, ?phones=ac both. Laptop is unchanged.
+  // row a square panel on phones (4:5 at first; square shows more of the
+  // photo and a slightly smaller screen, Ali 12-09), ?phones=c opens a tapped
+  // screen at full height, ?phones=ac both. Laptop is unchanged.
   const [phonesLab, setPhonesLab] = useState({ tall: false, zoom: false });
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("phones") ?? "";
@@ -1411,7 +1414,7 @@ export default function ProjectStage({
                           // Screens on the page: the row's ratio at the phone's
                           // 8 px gaps (PhonesRow); a background makes it a 16:10 panel.
                           width: phonesFrame.background
-                            ? phoneCardWidth(phonesLab.tall ? 4 / 5 : 16 / 10)
+                            ? phoneCardWidth(phonesLab.tall ? PHONES_PANEL : 16 / 10)
                             : phoneCardWidth(screens * PHONE_ASPECT, (screens - 1) * 8),
                           marginLeft: i === 0 ? 0 : -OVERLAP,
                           transition:
@@ -1436,7 +1439,7 @@ export default function ProjectStage({
                     onEndedChange={(ended) =>
                       setEndedKey((k) => (ended ? item._key : k === item._key ? null : k))
                     }
-                    panelAspect={!isDesktop && phonesLab.tall ? 4 / 5 : 16 / 10}
+                    panelAspect={!isDesktop && phonesLab.tall ? PHONES_PANEL : 16 / 10}
                     zoomable={!isDesktop && phonesLab.zoom}
                   />
                 </div>

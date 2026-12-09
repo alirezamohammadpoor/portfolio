@@ -51,7 +51,7 @@ export default function PhonesRow({
   once?: boolean;
   replay?: number;
   onEndedChange?: (ended: boolean) => void;
-  /** The background panel's ratio (lab ?phones=a: 4:5 on phones). */
+  /** The background panel's ratio (lab ?phones=a: square on phones). */
   panelAspect?: number;
   /** Lab ?phones=c: a tap opens the screen at full height over a frost. */
   zoomable?: boolean;
