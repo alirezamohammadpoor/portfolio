@@ -11,8 +11,9 @@ import { SITE_URL } from "@/lib/site";
 import "@/styles/globals.css";
 
 /**
- * The 404 for a URL that matches no route (a typo, an old link, /projects).
- * Next renders it outside every layout, so it sets up the document and the
+ * The last-resort 404: typo URLs go to (site)/[...missing] and render in the
+ * site's layout, so this only shows for a URL no route at all takes (one
+ * under /studio's root layout, say). Next renders it outside every layout, so it sets up the document and the
  * site's chrome itself, like (site)/layout.tsx: the Pebble on top and the
  * same page as (site)/not-found.tsx, every live project as a still cover
  * (Ali picked the still covers, 12-09).

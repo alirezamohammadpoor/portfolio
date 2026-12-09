@@ -31,7 +31,7 @@ export default function NotFoundWork({ projects }: { projects: PROJECTS_QUERY_RE
       className="flex min-h-[calc(100dvh-var(--header-height))] flex-col px-margin pb-6 pt-8 desktop:pt-12"
     >
       <h1 ref={titleRef} className="text-h3 desktop:text-h1">
-        <span className="text-secondary">404</span> This page has moved or is gone.
+        404 This page has moved or is gone.
       </h1>
       <p ref={bodyRef} className="mt-4 text-sub text-primary desktop:mt-6 desktop:text-lead">
         {live.length > 0 ? (
