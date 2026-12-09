@@ -15,17 +15,39 @@ export const PHONE_RADIUS = "rounded-[5.6%/2.6%]";
  * The background a media item sits on: its colour, with an optional image
  * over it at reduced opacity. Drawn by the page, never recorded into the clip.
  */
-export function FrameBackground({ background, sizes = "100vw" }: { background: NonNullable<ResolvedFrame["background"]>; sizes?: string }) {
+export function FrameBackground({
+  background,
+  sizes = "100vw",
+  position,
+}: {
+  background: NonNullable<ResolvedFrame["background"]>;
+  sizes?: string;
+  /** object-position; else the image's Sanity hotspot, else the centre. */
+  position?: string;
+}) {
+  const hotspot = (background.image as { hotspot?: { x?: number; y?: number } | null } | null)?.hotspot;
+  const objectPosition =
+    position ??
+    (hotspot && typeof hotspot.x === "number" && typeof hotspot.y === "number"
+      ? `${(hotspot.x * 100).toFixed(1)}% ${(hotspot.y * 100).toFixed(1)}%`
+      : undefined);
   return background.image ? (
     <Image
       src={imageUrl(background.image as Parameters<typeof imageUrl>[0], 2000)}
       alt=""
       fill
       className="object-cover"
-      style={{ opacity: background.imageOpacity }}
+      style={{ opacity: background.imageOpacity, objectPosition }}
       sizes={sizes}
     />
   ) : null;
+}
+
+/** Width / height of a Sanity image from its asset id (image-<hash>-WxH-ext). */
+export function imageAspectFromRef(image: unknown): number | null {
+  const ref = (image as { asset?: { _ref?: string } } | null)?.asset?._ref;
+  const m = ref?.match(/-(\d+)x(\d+)-/);
+  return m ? Number(m[1]) / Number(m[2]) : null;
 }
 
 export const backgroundStyle = (frame: ResolvedFrame): CSSProperties | undefined =>

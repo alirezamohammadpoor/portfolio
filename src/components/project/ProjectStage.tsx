@@ -80,6 +80,16 @@ interface ProjectStageProps {
 const OVERLAP = 44;
 // Lab ?phones=a: the phones panel ratio on phones.
 const PHONES_PANEL = 1;
+// Lab ?phones=a: where each Stronger photo sits in the square so the models
+// stand beside the screen, not behind it (Ali 12-09). To move to each image's
+// hotspot in Sanity (FrameBackground reads it) once the square is the default.
+const PHONES_BG_POSITION: Record<string, string> = {
+  "abtest-1": "50% 50%",
+  "abtest-2": "0% 50%",
+  "abtest-4": "0% 50%",
+  "abtest-5": "55% 50%",
+  "stl-phone": "50% 50%",
+};
 const NEIGHBOUR_SCALE = 0.92;
 const NEIGHBOUR_OPACITY = 0.6;
 const SETTLE_MS = 200;
@@ -1441,6 +1451,7 @@ export default function ProjectStage({
                     }
                     panelAspect={!isDesktop && phonesLab.tall ? PHONES_PANEL : 16 / 10}
                     zoomable={!isDesktop && phonesLab.zoom}
+                    bgPosition={!isDesktop && phonesLab.tall ? PHONES_BG_POSITION[item._key] : undefined}
                   />
                 </div>
               );

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { imageUrl, fileUrl } from "@/sanity/lib/image";
 import InlineClip from "@/components/project/InlineClip";
-import { FrameBackground, PHONE_RADIUS, backgroundStyle } from "@/components/MediaFrame";
+import { FrameBackground, PHONE_RADIUS, backgroundStyle, imageAspectFromRef } from "@/components/MediaFrame";
 import { FRAME_PRESET, type ResolvedFrame } from "@/lib/mediaFrame";
 
 type SanityImage = Parameters<typeof imageUrl>[0];
@@ -41,6 +41,7 @@ export default function PhonesRow({
   onEndedChange,
   panelAspect = 16 / 10,
   zoomable = false,
+  bgPosition,
 }: {
   slots: PhoneSlot[];
   frame: ResolvedFrame;
@@ -55,6 +56,8 @@ export default function PhonesRow({
   panelAspect?: number;
   /** Lab ?phones=c: a tap opens the screen at full height over a frost. */
   zoomable?: boolean;
+  /** Lab: where the background photo sits in the panel (object-position). */
+  bgPosition?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
@@ -171,7 +174,13 @@ export default function PhonesRow({
       className="relative flex w-full items-center justify-center overflow-hidden"
       style={{ aspectRatio: panelAspect, ...backgroundStyle(frame) }}
     >
-      <FrameBackground background={frame.background} />
+      <FrameBackground
+        background={frame.background}
+        position={bgPosition}
+        // The photo covers the panel: a panel narrower than the photo shows it
+        // wider than the panel, so it loads at that width (crisp on a square).
+        sizes={`${Math.round(100 * Math.max(1, (imageAspectFromRef(frame.background.image) ?? 1.6) / panelAspect))}vw`}
+      />
       <div className="absolute inset-0 flex items-center justify-center gap-3 desktop:gap-8">
         {screens}
       </div>
