@@ -31,7 +31,7 @@ export default function NotFoundWork({ projects }: { projects: PROJECTS_QUERY_RE
       className="flex min-h-[calc(100dvh-var(--header-height))] flex-col px-margin pb-6 pt-8 desktop:pt-12"
     >
       <h1 ref={titleRef} className="text-h3 desktop:text-h1">
-        This page has moved or is gone.
+        <span className="text-secondary">404</span> This page has moved or is gone.
       </h1>
       <p ref={bodyRef} className="mt-4 text-sub text-primary desktop:mt-6 desktop:text-lead">
         {live.length > 0 ? (
@@ -44,14 +44,14 @@ export default function NotFoundWork({ projects }: { projects: PROJECTS_QUERY_RE
       </p>
 
       {live.length > 0 && (
-        <ul className="mt-auto grid grid-cols-2 gap-x-2 gap-y-6 pt-12 desktop:grid-cols-6">
+        <ul className="mt-12 grid grid-cols-2 gap-x-2 gap-y-6 desktop:mt-16 desktop:grid-cols-3 desktop:gap-x-4 desktop:gap-y-10">
           {live.map((project) => {
             const poster = project.coverPoster?.asset
               ? getImageProps({
                   src: imageUrl(project.coverPoster, 1200),
                   alt: "",
                   fill: true,
-                  sizes: "(min-width: 75rem) 16vw, 45vw",
+                  sizes: "(min-width: 75rem) 33vw, 50vw",
                 }).props
               : null;
             return (
