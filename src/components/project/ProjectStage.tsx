@@ -78,6 +78,20 @@ interface ProjectStageProps {
 // 300 px snap settles in ~290 ms, next card peeks 22 px. Ours: card is the
 // full 4-column width, neighbours overlap 44 px behind it at 0.92 scale.
 const OVERLAP = 44;
+// Phone: a phones row with a background stands in a square panel, so the
+// screen is about 1.6x the width a 16:10 panel gives it and more of the photo
+// shows than a 4:5 one would (Ali 12-09). Laptop keeps 16:10.
+const PHONES_PANEL = 1;
+// Phone: where each photo sits in the square so the people in it stand beside
+// the screen, not behind it (Ali 12-09), by gallery item key. An image's
+// hotspot in Sanity (FrameBackground reads it) does the same per image.
+const PHONES_BG_POSITION: Record<string, string> = {
+  "abtest-1": "50% 50%",
+  "abtest-2": "0% 50%",
+  "abtest-4": "0% 50%",
+  "abtest-5": "55% 50%",
+  "stl-phone": "50% 50%",
+};
 const NEIGHBOUR_SCALE = 0.92;
 const NEIGHBOUR_OPACITY = 0.6;
 const SETTLE_MS = 200;
@@ -258,6 +272,11 @@ export default function ProjectStage({
   // home → project clone measures card 1 in the page's own layout effect,
   // which runs before a re-render from this component's effects would land,
   // so the first render must already be snapped.
+  // Lab (12-09): ?phones=c opens a tapped phone screen at full height.
+  const [phonesZoom, setPhonesZoom] = useState(false);
+  useEffect(() => {
+    setPhonesZoom((new URLSearchParams(window.location.search).get("phones") ?? "").includes("c"));
+  }, []);
   const [grid, setGrid] = useState<DeskGrid | null>(() => (isDesktop ? measureDeskGrid() : null));
   useLayoutEffect(() => {
     if (!isDesktop) return;
@@ -1401,9 +1420,9 @@ export default function ProjectStage({
                       ? phonesBox
                       : {
                           // Screens on the page: the row's ratio at the phone's
-                          // 8 px gaps (PhonesRow); a background makes it a 16:10 panel.
+                          // 8 px gaps (PhonesRow); a background makes it a square panel.
                           width: phonesFrame.background
-                            ? phoneCardWidth(16 / 10)
+                            ? phoneCardWidth(PHONES_PANEL)
                             : phoneCardWidth(screens * PHONE_ASPECT, (screens - 1) * 8),
                           marginLeft: i === 0 ? 0 : -OVERLAP,
                           transition:
@@ -1428,6 +1447,9 @@ export default function ProjectStage({
                     onEndedChange={(ended) =>
                       setEndedKey((k) => (ended ? item._key : k === item._key ? null : k))
                     }
+                    panelAspect={isDesktop ? 16 / 10 : PHONES_PANEL}
+                    zoomable={!isDesktop && phonesZoom}
+                    bgPosition={isDesktop ? undefined : PHONES_BG_POSITION[item._key]}
                   />
                 </div>
               );
