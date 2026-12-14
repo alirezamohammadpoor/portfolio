@@ -16,7 +16,7 @@ export function generateStaticParams() {
   return [{ missing: ["404"] }];
 }
 
-export default async function Missing({ params }: PageProps<"/[...missing]">) {
+export default async function Missing({ params }: { params: Promise<{ missing: string[] }> }) {
   // Read the URL first: thrown during the build, notFound() would end the
   // prerender of the route itself.
   await params;
