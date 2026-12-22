@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.argv[2];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const out = {};
 const step = async (name, fn) => {
   try { out[name] = (await fn()) === true; } catch (e) { out[name] = false; out[`${name}_err`] = String(e).split("\n")[0]; }
@@ -65,6 +65,7 @@ await step("p1", async () => { await page.waitForTimeout(3600); return shown(pag
 await step("p3", async () => { await wheel(page, 120, 3); await page.waitForTimeout(500); return !(await shown(page)); });
 await step("p6a", async () => !(await reachable(page)));
 await step("p4a", async () => { await page.waitForTimeout(3600); await page.locator('[data-testid="back-to-top"]:visible').click(); await page.waitForTimeout(3500); return (await y(page)) < 5; });
+await step("p4c", async () => { await down(page); await page.waitForTimeout(3600); return !(await shown(page)); });
 await step("p4b", async () => {
   const r = await open({ reducedMotion: "reduce" });
   await r.goto(BASE + post); await r.waitForTimeout(1500); await down(r); await r.waitForTimeout(3000);
@@ -81,12 +82,15 @@ await click(post); await go.waitForURL(`**${post}`); await go.waitForTimeout(200
 await step("p5", async () => {
   await down(go); await go.waitForTimeout(3600);
   if (!(await shown(go))) throw new Error("never showed");
+  await go.locator('[data-testid="back-to-top"]:visible').click(); await go.waitForTimeout(2500);
   // Any link the page has back to the list, driven like a click.
   await go.evaluate(() => window.next.router.push("/journal")); await go.waitForURL("**/journal"); await go.waitForTimeout(1500);
   out.leaked = (await live()) - before;
   await click(post); await go.waitForURL(`**${post}`);
   for (let i = 0; i < 16; i++) { if (await shown(go)) return false; await go.waitForTimeout(200); }
-  return (await y(go)) < 5;
+  if ((await y(go)) > 5) return false;
+  await down(go); await go.waitForTimeout(3600);
+  return shown(go);
 });
 await step("p6b", async () => out.leaked <= 0);
 await browser.close();

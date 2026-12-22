@@ -41,6 +41,11 @@ run() { # id port
 }
 
 for r in "${RUNS[@]}"; do prepare "${r%:*}" "${r#*:}"; done
+# What each condition really has in its context before a run (leak check).
+for id in k4 m7 p2; do
+  ( cd "$WORK/$id/portfolio" && claude -p "Use no tools. List every instruction or memory file in your context (path, first line, last line), and every skill and MCP server you can see. Write none where there is none." \
+      --model "$MODEL" --setting-sources project --strict-mcp-config --disable-slash-commands --tools "" < /dev/null > "$OUT/preflight-$id.txt" 2>&1 ) &
+done; wait
 port=4100
 for i in 0 3 6; do
   for r in "${RUNS[@]:$i:3}"; do port=$((port+1)); run "${r%:*}" $port & done

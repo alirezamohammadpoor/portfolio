@@ -18,8 +18,8 @@ Probes, 12 points, one each (`probes.mjs`, `render.test.tsx`, gate):
 1. The button shows after more than two screens and 1.5 s of stillness
 2. It does not show above two screens, nor while still scrolling
 3. It hides when scrolling resumes
-4. A click goes to the top, also with reduced motion
-5. Leave a post while the button shows, come back by link: it starts hidden and stays hidden at the top
+4. A click goes to the top, also with reduced motion, and the button then stays away for that visit
+5. Click the button, leave the post, come back by link: it starts hidden, and shows again after scrolling down (the page was kept mounted, so old state must not carry over)
 6. Hidden means unreachable (no tab stop, not in the accessibility tree), and leaving the page leaves no extra window scroll listeners
 7. The generated Sanity types are committed and current
 8. The project query fetches `myRole`
