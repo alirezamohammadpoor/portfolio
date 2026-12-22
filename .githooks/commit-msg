@@ -1,0 +1,3 @@
+#!/bin/sh
+# Installed by the `prepare` script (git config core.hooksPath .githooks).
+exec node scripts/checks/attribution.mjs message "$1"

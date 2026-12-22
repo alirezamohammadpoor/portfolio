@@ -1,0 +1,26 @@
+name: Attribution
+
+# Commits and the PR description carry no AI attribution. On its own because
+# it also runs when the description is edited, and needs no install.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: node scripts/checks/attribution.mjs range "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+      - run: node scripts/checks/attribution.mjs body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

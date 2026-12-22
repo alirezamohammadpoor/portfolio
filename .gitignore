@@ -8,6 +8,11 @@
 !.yarn/releases
 !.yarn/versions
 
+# bun.lock is the only lockfile
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
 # testing
 /coverage
 

@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "nextjs", "typescript", "jsx-a11y", "import"],
+  "jsPlugins": ["./tools/oxlint-portfolio.mjs"],
   "categories": {
     "correctness": "error"
   },
@@ -24,5 +25,14 @@
     "jsx-a11y/no-noninteractive-tabindex": "warn",
     "jsx-a11y/no-static-element-interactions": "warn",
     "jsx-a11y/prefer-tag-over-role": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "rules": {
+        "portfolio/effect-cleanup": "error",
+        "portfolio/lab-boundary": "error"
+      }
+    }
+  ]
 }

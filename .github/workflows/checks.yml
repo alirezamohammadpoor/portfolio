@@ -1,8 +1,8 @@
 name: Checks
 
-# Lint, typecheck and tests run side by side on every push and PR. The
+# Lint, typecheck, tests and the generated Sanity types run side by side on every push and PR. The
 # build is left to Vercel, which already builds every pushed branch as a
-# preview and reports it on the PR, so the four run in parallel without
+# preview and reports it on the PR, so they run in parallel without
 # building the site twice.
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [lint, check, test]
+        task: [lint, check, test, typegen:check]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -33,3 +33,7 @@ jobs:
           key: bun-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bun run ${{ matrix.task }}
+        env:
+          # Only the shape of the schema is read, never the dataset.
+          NEXT_PUBLIC_SANITY_PROJECT_ID: placeholder
+          NEXT_PUBLIC_SANITY_DATASET: production
