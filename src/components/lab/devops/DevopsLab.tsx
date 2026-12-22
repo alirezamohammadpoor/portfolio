@@ -50,9 +50,10 @@ export default function DevopsLab() {
     setTheme(p.theme);
     if (p.solo) setSolo(Math.max(0, Math.min(SCENES.length - 1, parseInt(p.solo, 10) - 1)));
     /* eslint-enable react-hooks/set-state-in-effect */
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => pickerRef.current?.setAttribute("data-ready", "")),
-    );
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => pickerRef.current?.setAttribute("data-ready", ""));
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const moveHighlight = useCallback(() => {

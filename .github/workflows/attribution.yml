@@ -1,0 +1,38 @@
+name: Attribution
+
+# Commits and the PR description carry no AI attribution. On its own because
+# it also runs when the description is edited, and needs no install. A footer
+# at the end of the description is removed; anything else fails the check.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  attribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: node scripts/checks/attribution.mjs range "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+      - name: Clean and check the description
+        run: |
+          PR_BODY="$(gh api "$PULL" --jq '.body // ""')"
+          export PR_BODY
+          clean="$(node scripts/checks/attribution.mjs strip)"
+          if [ "$clean" != "$PR_BODY" ]; then
+            gh api -X PATCH "$PULL" -f body="$clean" --silent
+            PR_BODY="$clean"
+          fi
+          node scripts/checks/attribution.mjs body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}

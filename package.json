@@ -9,12 +9,13 @@
     "start": "next start",
     "lint": "oxlint",
     "typegen": "sanity schema extract && sanity typegen generate",
+    "typegen:check": "bun run typegen && git diff --exit-code src/sanity/types.ts",
     "check": "tsgo --noEmit",
     "check:tsc": "tsc --noEmit",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
+    "fmt": "node scripts/fmt-changed.mjs",
     "test": "bun test",
-    "verify": "bun run --parallel lint check test build"
+    "verify": "bun run --parallel lint check test build && bun run typegen:check",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

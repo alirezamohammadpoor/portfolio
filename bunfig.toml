@@ -1,3 +1,0 @@
-[test]
-# Tests sit next to the code they cover (src/**/*.test.ts).
-root = "src"

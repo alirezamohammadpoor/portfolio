@@ -7,6 +7,8 @@ const isProduction = process.env.VERCEL_ENV === "production";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // `next dev` writes its own instruction block into AGENTS.md without this.
+  agentRules: false,
   async redirects() {
     return isProduction ? [{ source: "/lab/:path*", destination: "/", permanent: false }] : [];
   },

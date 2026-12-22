@@ -13,7 +13,7 @@ export const projectId = assertValue(
 
 function assertValue<T>(v: T | undefined, errorMessage: string): T {
   if (v === undefined) {
-    throw new Error(errorMessage)
+    throw new Error(`${errorMessage}. Copy .env.local.example to .env.local and fill it in.`)
   }
 
   return v
