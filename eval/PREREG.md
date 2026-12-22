@@ -37,3 +37,6 @@ Compare medians, smallest text first.
 Text that fails is deleted. A failure seen in two or more of the nine runs becomes a lint or a test, not prose.
 
 The four lines in C are process and judgement the tasks cannot score (merge, preview, client names). They are not tested here beyond "copy", so the eval cannot justify them; they stay because nothing automated covers them.
+
+## Correction, written after the first judge pass and before the second
+The first judge pass left the regenerated Sanity types out of the diff, and the judge then marked runs down for not having them. The probes show all nine runs committed current types. So the judge part is run again on the full patch, same model, same prompt, two shuffled passes for all nine. The prune rule does not change. The report gives both sets of scores; the second one decides.
