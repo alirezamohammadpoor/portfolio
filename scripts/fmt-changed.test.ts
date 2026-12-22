@@ -12,7 +12,16 @@ test("formats new and already formatted files, and leaves the rest alone", () =>
     if (exitCode !== 0) throw new Error(`${cmd.join(" ")}: ${stderr}`);
   };
   const git = (...args: string[]) =>
-    run("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=", ...args);
+    run(
+      "git",
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.com",
+      "-c",
+      "core.hooksPath=",
+      ...args,
+    );
   const write = (file: string, text: string) => writeFileSync(join(dir, file), text);
   const read = (file: string) => readFileSync(join(dir, file), "utf8");
   try {
